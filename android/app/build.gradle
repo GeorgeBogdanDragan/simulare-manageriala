@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+// La GitHub, cheia și numărul versiunii vin din secrete și din numărul build-ului.
+def ks = System.getenv('SM_KEYSTORE')
+android {
+    namespace 'ro.ugal.simulare'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'ro.ugal.simulare'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('SM_VERSION_CODE') ?: '1') as int)
+        versionName(System.getenv('SM_VERSION_NAME') ?: '1.0')
+    }
+    signingConfigs {
+        if (ks) {
+            ci {
+                storeFile file(ks)
+                storePassword System.getenv('SM_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SM_KEY_ALIAS')
+                keyPassword System.getenv('SM_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks ? signingConfigs.ci : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

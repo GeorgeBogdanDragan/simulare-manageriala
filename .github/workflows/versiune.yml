@@ -1,0 +1,90 @@
+name: Versiune nouă (Windows + tabletă)
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'main.js', 'package.json', 'build/**', 'android/**', '.github/workflows/versiune.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  VERSION: 2.3.${{ github.run_number }}
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Versiunea
+        shell: bash
+        run: node -e "const f='package.json',p=require('./'+f);p.version='${{ env.VERSION }}';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - name: Fișierele versiunii
+        shell: bash
+        run: |
+          mkdir out
+          cp "dist/Simulare-Manageriala-Setup-${VERSION}.exe" "dist/Simulare-Manageriala-Setup-${VERSION}.exe.blockmap" dist/latest.yml out/
+          cp "dist/Simulare-Manageriala-Setup-${VERSION}.exe" out/Simulare-Manageriala-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Aplicația inclusă în APK
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp app/index.html android/app/src/main/assets/www/
+      - name: Cheia de semnare
+        env:
+          B64: ${{ secrets.SM_KEYSTORE_B64 }}
+          PASS: ${{ secrets.SM_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.SM_KEY_ALIAS }}
+        run: |
+          if [ -z "$B64" ] || [ -z "$PASS" ] || [ -z "$ALIAS" ]; then echo "::error::Lipsesc secretele SM_KEYSTORE_B64 / SM_KEYSTORE_PASSWORD / SM_KEY_ALIAS"; exit 1; fi
+          echo "$B64" | base64 -d > "$RUNNER_TEMP/sm.keystore"
+          echo "SM_KEYSTORE=$RUNNER_TEMP/sm.keystore" >> "$GITHUB_ENV"
+          echo "SM_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          echo "SM_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: android
+        env:
+          SM_VERSION_CODE: ${{ github.run_number }}
+          SM_VERSION_NAME: ${{ env.VERSION }}
+        run: gradle --no-daemon assembleRelease
+      - name: Fișierele versiunii
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/SimulareManageriala.apk
+          NOTES=$(git log -1 --pretty=%s | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read().strip()))')
+          echo "{\"versionCode\": ${{ github.run_number }}, \"versionName\": \"${VERSION}\", \"url\": \"https://github.com/${{ github.repository }}/releases/download/v${VERSION}/SimulareManageriala.apk\", \"notes\": $NOTES}" > out/app.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Simulare Managerială ${{ env.VERSION }}
+          body: ${{ github.event.head_commit.message }}
+          make_latest: true
+          files: out/*

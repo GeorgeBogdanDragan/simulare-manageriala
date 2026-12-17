@@ -2415,6 +2415,7 @@ var qrcode = function() {
 const STATE_EL=document.getElementById("sm-state");
 const LSKEY="simulare-manageriala-v1";
 const DESKTOP=/Electron/.test(navigator.userAgent);
+const ANDROID=!!window.Android;
 let S=null, artifactApi=null, artifactChecked=false, flash=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2540,6 +2541,7 @@ let saving=false;
 async function save(msg){
   S.savedAt=Date.now(); S.demo=false;
   try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}
+  syncSoon();
   if(msg) try{sessionStorage.setItem(LSKEY+"-flash",JSON.stringify(msg));}catch(e){}
   if(artifactApi){
     saving=true; render();
@@ -2553,7 +2555,7 @@ async function save(msg){
 const VIEWS={
   panou:["Panou","General"], piete:["Piețe de desfacere","Vizualizare"], sesiuni:["Sesiuni de lucru","Vizualizare"],
   firme:["Firme","Vizualizare"], decizii:["Decizii","Vizualizare"], rezultate:["Rezultate","Vizualizare"],
-  telefoane:["Colectare pe telefoane","Opțiuni"], simulare:["Generare rezultate","Opțiuni"], stergere:["Ștergere simulări","Opțiuni"], date:["Export / import","Opțiuni"],
+  telefoane:["Colectare pe telefoane","Opțiuni"], simulare:["Generare rezultate","Opțiuni"], stergere:["Ștergere simulări","Opțiuni"], sincronizare:["Sincronizare dispozitive","Opțiuni"], date:["Export / import","Opțiuni"],
   "raport-rezultate":["Raport rezultate","Rapoarte"], "raport-firme":["Raport firme","Rapoarte"], "raport-piata":["Raport piață","Rapoarte"],
   "studiu-mk":["Studii de marketing","Rapoarte"], despre:["Despre aplicație","Ajutor"]
 };
@@ -2569,10 +2571,10 @@ function sesPicker(id="ses"){const c=curSes();
 function render(){
   const v=view();
   const groups={};Object.entries(VIEWS).forEach(([k,[t,g]])=>{(groups[g]=groups[g]||[]).push(`<a href="#${k}" class="${k===v?"on":""}">${t}</a>`);});
-  const store=DESKTOP?"date salvate pe acest calculator":!artifactChecked?"se verifică salvarea…":saving?"se salvează…":artifactApi?"salvare automată activă":"salvare doar în acest browser";
+  const store=storeLabel();
   $("#app").innerHTML=`<aside><div class="brand">Simulare Managerială<small>joc managerial · 12 sau 24 de runde</small></div>
     <nav>${Object.entries(groups).map(([g,a])=>`<div class="navgrp"><h4>${g}</h4>${a.join("")}</div>`).join("")}</nav>
-    <div class="side-foot"><span class="status">● ${store}</span><br><br>Reconstruire 2026 a aplicației realizate în 2004–2005 la disciplina <b>Simularea Proceselor Economice</b>, FSEA Galați.</div></aside>
+    <div class="side-foot"><span class="status" id="sm-status">● ${store}</span><br><br>Reconstruire 2026 a aplicației realizate în 2004–2005 la disciplina <b>Simularea Proceselor Economice</b>, FSEA Galați.</div></aside>
     <main>${flashHtml()}${(R[v]||R.panou)()}</main>`;
 }
 function flashHtml(){if(!flash){try{const t=sessionStorage.getItem(LSKEY+"-flash");if(t){flash=JSON.parse(t);sessionStorage.removeItem(LSKEY+"-flash");}}catch(e){}}
@@ -2764,11 +2766,11 @@ R["studiu-mk"]=()=>{const sid=curSes(); if(!sid) return "";const p=piata(sesiune
    CRF<sub>i</sub> = Cerere reală<sub>lună</sub> · CG<sub>i</sub> / Σ CG</div>
    <p class="small muted" style="margin-top:12px">P = prețul de vânzare; Pub, Prom, FV = bugetele de publicitate, promovare și forță de vânzare; K = coeficientul de calitate al firmei (crește cu ${p.cresK} după modernizare); CRF = partea firmei din cererea reală a lunii.${f?` Cercetarea a fost efectuată în luna ${inv.luna}. K actual pentru ${esc(f.nume)}: <b>${fmt(kEfectiv(f,12),2)}</b>.`:""}</p></div>`
   :`<div class="msg info">${esc(f.nume)} nu a investit în cercetare de marketing, așa că formula nu este disponibilă.</div>`}`;};
-R.date=()=>`<h1>Export / import</h1><p class="lede">${DESKTOP?"Datele se salvează automat pe acest calculator după fiecare operație. Exportați periodic un fișier de rezervă sau pentru a muta jocul pe alt calculator.":artifactApi?"Datele se salvează automat în această pagină după fiecare operație. Exportul este o copie de siguranță sau o cale de a muta jocul în altă pagină.":"Salvarea automată pe server nu este disponibilă în această vizualizare; datele rămân doar în acest browser. Folosiți exportul ca rezervă."}</p>
+R.date=()=>`<h1>Export / import</h1><p class="lede">${SYNC.key?"Datele se sincronizează automat între dispozitive. Exportul rămâne o copie de siguranță suplimentară.":DESKTOP||ANDROID?"Datele se salvează pe acest dispozitiv. Pentru a lucra pe laptop și pe tabletă cu aceleași date, porniți Sincronizarea; exportul este o copie de siguranță.":artifactApi?"Datele se salvează automat în această pagină după fiecare operație. Exportul este o copie de siguranță sau o cale de a muta jocul în altă pagină.":"Salvarea automată pe server nu este disponibilă în această vizualizare; datele rămân doar în acest browser. Folosiți exportul ca rezervă."}</p>
  <div class="grid2"><div class="card"><h2>Export</h2><p class="small muted">Copiază toate piețele, sesiunile, firmele, deciziile și rezultatele ca text JSON.</p><div class="row">${DESKTOP?'<button class="pri" data-act="export-file">Salvează într-un fișier</button>':""}<button class="${DESKTOP?"":"pri"}" data-act="export">Copiază datele</button></div></div>
  <div class="card"><h2>Import</h2><p class="small muted">Înlocuiește datele curente cu cele dintr-un fișier JSON exportat anterior.</p><div class="row"><input id="imp_file" type="file" accept=".json,application/json" data-act="import-file"><button data-act="import-paste">Lipește text JSON</button></div></div>
  <div class="card"><h2>Resetare</h2><p class="small muted">Reîncarcă datele demonstrative (piața „Bere”) sau pornește de la zero.</p><div class="row"><button class="danger" data-act="reset-demo">Date demonstrative</button><button class="danger" data-act="reset-empty">Pornește de la zero</button></div></div></div>`;
-R.despre=()=>`<h1>Despre aplicație</h1>
+R.despre=()=>`<h1>Despre aplicație</h1>${window.Android&&Android.appVersion?`<div class="row" style="margin-bottom:16px"><span class="pill">versiunea ${esc(Android.appVersion())}</span><button data-act="check-upd">Verifică actualizări</button></div>`:""}
  <div class="card" style="max-width:780px"><p>Aplicația simulează un joc managerial în care firmele dintr-o grupă concurează pe o piață de desfacere timp de 12 sau 24 de runde (o lună simulată pe rundă), luând decizii de achiziție, producție, marketing și finanțare.</p>
  <p>Este reconstruirea, în 2026, a aplicației <b>„Simulare Managerială”</b> realizate de <b>Patricia Simion</b> (Informatică Economică, anul V, 2004–2005), după specificațiile cadrelor didactice titulare la disciplina <b>„Simularea Proceselor Economice”</b>, conf. dr. ec. Rozalia Nistor și asist. drd. ec. Alexandru Căpățînă, Facultatea de Științe Economice și Administrative Galați. Aplicația originală (Delphi, baze de date Paradox) rula doar pe Windows XP.</p>
  <p>Modelul de calcul a fost extras din executabilul original și verificat pe datele rămase în baza originală. Comportamente păstrate intenționat: creditul nu intră în lichiditate (generează doar dobândă lunară pe durata termenului de rambursare și crește capacitatea de producție din luna următoare); modernizarea crește coeficientul de calitate K; cercetarea de marketing dezvăluie formula cererii; lichiditatea finală este lichiditatea anterioară plus profitul lunii.</p>
@@ -2812,6 +2814,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
      s.online=o;await publishAll(sid);save(ok("Colectarea a pornit. Afișați codurile QR pentru echipe."));pollDecizii(true);},
    "onl-refresh":async()=>{await publishAll(curSes());await pollDecizii(true);render();},
    "onl-qr":()=>qrOverlay(curSes()),
+   "sync-new":()=>syncNew(),"sync-join":()=>syncJoin(),"sync-show":()=>setUi({showKey:!ui.showKey}),
+   "sync-now":async()=>{await syncPush(false);await syncPull();render();},
+   "sync-off":()=>dialog(`<h2>Oprire</h2><p>Opriți sincronizarea pe acest dispozitiv? Datele rămân aici și în cloud; o puteți reporni oricând cu aceeași cheie.</p>`,()=>{SYNC.key=null;SYNC.ver=0;syncStore();flash=ok("Sincronizarea a fost oprită pe acest dispozitiv.");render();},"Oprește",true),
+   "check-upd":()=>{if(window.Android&&Android.checkUpdates)Android.checkUpdates();},
    "onl-termen":()=>{const sid=curSes(),s=sesiune(sid),L=lunaDeschisa(sid),v=document.getElementById("onl_termen").value;s.termene=s.termene||{};
      if(v)s.termene[L]=new Date(v).toISOString();else delete s.termene[L];publishAll(sid).then(()=>render());save(ok(v?`Termenul rundei ${L} a fost salvat și trimis pe telefoane.`:"Termenul a fost șters."));},
    "add-ind":()=>{const ind=INDUSTRII.find(i=>i.id===document.getElementById("ind_sel").value);const pz=piataDinIndustrie(ind);
@@ -2826,7 +2832,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
    "del-rez":()=>{const sid=curSes();confirmDel(`Ștergeți toate rezultatele sesiunii ${esc(sesiune(sid).nume)}? Operația este ireversibilă.`,()=>{S.rezultate=S.rezultate.filter(r=>r.sesiuneId!==sid);publishAll(sid);save(ok("Rezultatele au fost șterse."));});},
    "del-all":()=>{const sid=curSes();confirmDel(`Ștergeți toate deciziile și rezultatele sesiunii ${esc(sesiune(sid).nume)}? Operația este ireversibilă.`,()=>{const fids=firmeSes(sid).map(f=>f.id);S.decizii=S.decizii.filter(d=>!fids.includes(d.firmaId));S.rezultate=S.rezultate.filter(r=>r.sesiuneId!==sid);publishAll(sid);save(ok("Deciziile și rezultatele au fost șterse."));});},
    "copy-tsv":()=>copyTsv(b.dataset.what),
-   "export":()=>{const t=JSON.stringify(S,null,1);navigator.clipboard.writeText(t).then(()=>{flash=ok("Datele au fost copiate. Lipiți-le într-un fișier .json pentru păstrare.");render();},
+   "export":()=>{const t=JSON.stringify(S,null,1);clip(t).then(()=>{flash=ok("Datele au fost copiate. Lipiți-le într-un fișier .json pentru păstrare.");render();},
      ()=>dialog(`<h2>Export</h2><p class="small">Selectați și copiați textul de mai jos.</p><textarea readonly>${esc(t)}</textarea>`));},
    "export-file":()=>{const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);
      a.download="simulare-manageriala-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();},
@@ -2843,7 +2849,7 @@ function copyTsv(what){const sid=curSes();let rows;
     rows=[["Pozitia","Firma","Cerere generata","Cerere reala firma","Q vanduta","CA","Stoc PF","Stoc MP","Profit","Rentabilitate %","Lichiditate","Cota %"]].concat(rezSes(sid).filter(r=>r.luna===m).sort((a,b)=>a.poz-b.poz).map(r=>[r.poz,firma(r.firmaId).nume,r.cg,r.crf,r.q,r.ca,r.stocPF,r.stocMP,r.profit,r.r,r.lich,r.cota]));}
   else rows=[["Firma","Capital social","Costuri fixe","Costuri variabile","Capacitate","Lichiditate","K"]].concat(firmeSes(sid).map(f=>[f.nume,f.cs,f.cf,f.cv,f.cap,f.lich,f.k]));
   const t=rows.map(r=>r.join("\t")).join("\n");
-  navigator.clipboard.writeText(t).then(()=>{flash=ok("Tabelul a fost copiat; lipiți-l în Excel.");render();},()=>dialog(`<h2>Copiere</h2><textarea readonly>${esc(t)}</textarea>`));}
+  clip(t).then(()=>{flash=ok("Tabelul a fost copiat; lipiți-l în Excel.");render();},()=>dialog(`<h2>Copiere</h2><textarea readonly>${esc(t)}</textarea>`));}
 
 function valideaza(sid,fi,d,eid){const p=piata(sesiune(sid).piataId),ul=ultimaLuna(sid);
     const others=decFirma(fi.id).filter(x=>x.id!==eid);
@@ -2890,6 +2896,60 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,fd=ne
     ui.editDec=null;save(ok(`Decizia pentru ${fi.nume}, luna ${d.luna}, a fost salvată.`));}
 });
 
+/* ---------- sincronizare între dispozitive (laptop, tabletă) ---------- */
+const SYNC={key:null,ver:0,pending:false,busy:false,last:null,err:null,stale:false};
+try{SYNC.key=localStorage.getItem(LSKEY+"-sync")||null;SYNC.ver=+(localStorage.getItem(LSKEY+"-syncver")||0);}catch(e){}
+function syncStore(){try{if(SYNC.key)localStorage.setItem(LSKEY+"-sync",SYNC.key);else localStorage.removeItem(LSKEY+"-sync");localStorage.setItem(LSKEY+"-syncver",String(SYNC.ver));}catch(e){}}
+const fmtKey=k=>(k||"").match(/.{1,4}/g).join("-");
+let syncTimer=null;
+function syncSoon(){if(!SYNC.key)return;SYNC.pending=true;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncPush(false),800);}
+function editing(){const a=document.activeElement;return a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)||!!document.querySelector(".overlay");}
+function applyRemote(r){S=r.state;SYNC.ver=r.ver;SYNC.pending=false;try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}
+  if(editing())SYNC.stale=true;else{flash={t:"info",m:"Datele au fost actualizate cu modificările de pe celălalt dispozitiv."};render();}}
+async function syncPush(force){if(!SYNC.key)return;if(SYNC.busy){syncSoon();return;}SYNC.busy=true;
+  try{const v=await rpc("sm_sync_put",{p_key:SYNC.key,p_state:S,p_ver:SYNC.ver,p_force:!!force});
+    if(v===-1){const r=await rpc("sm_sync_get",{p_key:SYNC.key});
+      if(r&&r.state&&(r.state.savedAt||0)>(S.savedAt||0)){applyRemote(r);}
+      else{const v2=await rpc("sm_sync_put",{p_key:SYNC.key,p_state:S,p_ver:r?r.ver:0,p_force:true});if(v2>0){SYNC.ver=v2;SYNC.pending=false;}}}
+    else if(v>0){SYNC.ver=v;SYNC.pending=false;}
+    else throw new Error("cod "+v);
+    SYNC.err=null;SYNC.last=new Date();}
+  catch(e){SYNC.err="fără internet; se reîncearcă";}
+  SYNC.busy=false;syncStore();statusUpd();}
+async function syncPull(){if(!SYNC.key||SYNC.busy)return;if(SYNC.pending)return syncPush(false);
+  SYNC.busy=true;let r=null;
+  try{r=await rpc("sm_sync_get",{p_key:SYNC.key});SYNC.err=null;SYNC.last=new Date();}catch(e){SYNC.err="fără internet; se reîncearcă";}
+  SYNC.busy=false;
+  if(r&&r.ver>SYNC.ver&&!SYNC.pending)applyRemote(r);
+  syncStore();statusUpd();}
+setInterval(()=>{if(SYNC.pending)syncPush(false);else syncPull();},15000);
+window.addEventListener("focus",()=>syncPull());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPull();});
+document.addEventListener("focusout",()=>{setTimeout(()=>{if(SYNC.stale&&!editing()){SYNC.stale=false;flash={t:"info",m:"Datele au fost actualizate cu modificările de pe celălalt dispozitiv."};render();}},300);});
+function storeLabel(){if(SYNC.key)return SYNC.err?"sincronizare: "+SYNC.err:SYNC.pending||SYNC.busy?"se sincronizează…":SYNC.last?"sincronizat la "+SYNC.last.toLocaleTimeString("ro-RO",{hour:"2-digit",minute:"2-digit"}):"sincronizare pornită";
+  return DESKTOP?"date doar pe acest calculator":ANDROID?"date doar pe această tabletă":!artifactChecked?"se verifică salvarea…":saving?"se salvează…":artifactApi?"salvare automată activă":"salvare doar în acest browser";}
+function statusUpd(){const el=document.getElementById("sm-status");if(el)el.textContent="● "+storeLabel();}
+R.sincronizare=()=>{let h=`<h1>Sincronizare între dispozitive</h1><p class="lede">Cu aceeași cheie de sincronizare, laptopul și tableta lucrează pe aceleași date: piețe, sesiuni, firme, decizii, rezultate și colectarea pe telefoane. Fiecare modificare se trimite în cloud în câteva secunde, iar celălalt dispozitiv o preia singur.</p>`;
+  if(SYNC.key) return h+`<div class="card"><h2>Sincronizarea este pornită pe acest dispozitiv</h2>
+   <div class="tiles"><div class="tile"><div class="k">Stare</div><div class="v" style="font-size:16px">${esc(storeLabel())}</div></div><div class="tile"><div class="k">Versiunea datelor</div><div class="v">${SYNC.ver}</div></div></div>
+   <p>Cheia de sincronizare (o scrieți o singură dată pe celălalt dispozitiv):</p>
+   <div class="formula" style="font-size:22px;letter-spacing:.04em">${ui.showKey?esc(fmtKey(SYNC.key)):"••••-••••-••••-••••-••••-"+esc(SYNC.key.slice(-4))}</div>
+   <div class="row" style="margin-top:14px"><button data-act="sync-show">${ui.showKey?"Ascunde cheia":"Arată cheia"}</button><button class="pri" data-act="sync-now">Sincronizează acum</button><button class="danger" data-act="sync-off">Oprește sincronizarea pe acest dispozitiv</button></div>
+   <p class="small muted">Păstrați cheia ca pe o parolă: oricine o are poate vedea și modifica datele jocului. Dacă opriți sincronizarea, datele rămân pe dispozitiv și în cloud.</p></div>`;
+  return h+`<div class="grid2"><div class="card"><h2>Primul dispozitiv</h2><p>Creează o cheie nouă și încarcă în cloud datele de pe acest dispozitiv.</p><button class="pri" data-act="sync-new">Creează cheia de sincronizare</button></div>
+   <div class="card"><h2>Al doilea dispozitiv</h2><p>Scrieți cheia afișată pe primul dispozitiv. Datele de aici se înlocuiesc cu cele din cloud.</p>
+   <div class="row"><input id="sync_key" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" style="min-width:280px;font-family:var(--f-mono);text-transform:uppercase" autocomplete="off"><button class="pri" data-act="sync-join">Conectează</button></div></div></div>`;};
+async function syncNew(){const k=rndStr(24);try{const v=await rpc("sm_sync_put",{p_key:k,p_state:S,p_ver:0,p_force:false});if(!(v>0))throw new Error("cod "+v);
+    SYNC.key=k;SYNC.ver=v;SYNC.last=new Date();SYNC.err=null;ui.showKey=true;syncStore();flash=ok("Sincronizarea a pornit. Scrieți cheia de mai jos pe celălalt dispozitiv, la Opțiuni → Sincronizare.");render();}
+  catch(e){err("Nu am putut porni sincronizarea ("+e.message+"). Verificați internetul.");}}
+async function syncJoin(){const k=(document.getElementById("sync_key").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(k.length<20)return err("Cheia are 24 de caractere (litere și cifre). Verificați ce ați scris.");
+  let r;try{r=await rpc("sm_sync_get",{p_key:k});}catch(e){return err("Nu mă pot conecta. Verificați internetul.");}
+  if(!r||!r.state)return err("Nu există date pentru această cheie. Verificați cheia de pe celălalt dispozitiv.");
+  dialog(`<h2>Conectare</h2><p>Înlocuiți datele de pe acest dispozitiv cu cele din cloud?</p>`,()=>{SYNC.key=k;SYNC.ver=r.ver;SYNC.last=new Date();SYNC.err=null;syncStore();S=r.state;ui.ses=null;
+    try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}flash=ok("Dispozitivul este conectat. De acum datele se sincronizează singure.");render();},"Înlocuiește",true);}
+function clip(t){if(window.Android&&Android.copy)return Android.copy(t)?Promise.resolve():Promise.reject();return navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject();}
+
 /* ---------- colectare pe telefoane ---------- */
 const SB={url:"https://jvadnryimfnfqyhuqpla.supabase.co",key:"sb_publishable_nJDxyRbHvW4GiIheJNcl0g_d1w-mEEG"};
 const STUDENT_URL="https://georgebogdandragan.github.io/simulare-manageriala/s.html";
@@ -2912,9 +2972,9 @@ function payloadFirma(sid,f){const s=sesiune(sid),p=piata(s.piataId),luna=lunaDe
    alte:firmeSes(sid).filter(x=>x.id!==f.id).map(x=>({nr:x.nr,nume:x.nume}))};}
 async function publishAll(sid){const s=sesiune(sid);if(!s||!s.online)return;ensureNumbers(sid);
   try{for(const f of firmeSes(sid)){const ok=await rpc("sm_publish",{p_code:s.online.code,p_secret:s.online.secret,p_team:f.nr,p_payload:payloadFirma(sid,f)});if(ok===false)throw new Error("codul jocului nu a fost acceptat");}
-    s.online.publicat=Date.now();ONL.err=null;}
+    ONL.err=null;}
   catch(e){ONL.err="Nu am putut actualiza telefoanele ("+e.message+"). Verificați internetul.";}
-  try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}}
+  try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}syncSoon();}
 async function pollDecizii(force){const sid=curSes(),s=sid&&sesiune(sid);if(!s||!s.online||ONL.busy)return;if(!force&&view()!=="telefoane")return;
   ONL.busy=true;try{ONL.rows=await rpc("sm_decizii_joc",{p_code:s.online.code,p_secret:s.online.secret})||[];ONL.err=null;ONL.last=new Date();}
   catch(e){ONL.err="Nu pot citi deciziile acum ("+e.message+"). Verificați internetul.";}ONL.busy=false;if(view()==="telefoane"&&!document.querySelector(".overlay"))render();}
@@ -2968,6 +3028,8 @@ function qrOverlay(sid,only){const s=sesiune(sid),fs=firmeSes(sid).filter(f=>!on
 
 S=loadState();
 render();
+if(SYNC.key)setTimeout(syncPull,300);
+window.smBack=()=>{const o=document.querySelector(".overlay");if(o){o.remove();render();return true;}if(view()!=="panou"){location.hash="panou";return true;}return false;};
 (async()=>{try{if(window.claude&&window.claude.use){artifactApi=await window.claude.use("artifact");}}catch(e){artifactApi=null;}artifactChecked=true;render();})();
 
 </script>

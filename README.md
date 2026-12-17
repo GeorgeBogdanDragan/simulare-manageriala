@@ -2,7 +2,9 @@
 
 Joc managerial pentru seminar: firmele unei grupe concurează pe o piață timp de 12 sau 24 de runde (o lună simulată pe rundă), pe parcursul unui semestru. Profesorul rulează aplicația de Windows; echipele își trimit deciziile de pe telefon, scanând codul QR al firmei lor.
 
-- **Aplicația de Windows (profesor):** [descarcă ultima versiune](https://github.com/GeorgeBogdanDragan/simulare-manageriala/releases/latest/download/Simulare-Manageriala-Setup.exe). Se construiește automat la fiecare modificare din `app/`.
+- **Aplicația de Windows (profesor):** [descarcă ultima versiune](https://github.com/GeorgeBogdanDragan/simulare-manageriala/releases/latest/download/Simulare-Manageriala-Setup.exe). Se actualizează singură.
+- **Aplicația pentru tabletă (Android):** [descarcă APK-ul](https://github.com/GeorgeBogdanDragan/simulare-manageriala/releases/latest/download/SimulareManageriala.apk). Propune singură versiunile noi.
+- **Sincronizare:** laptopul și tableta lucrează pe aceleași date prin cloud (Opțiuni → Sincronizare dispozitive); structura este în `supabase-sync.sql`.
 - **Pagina pentru telefoane (echipe):** `s.html`, publicată pe GitHub Pages; se deschide doar din codul QR al firmei.
 - **Baza de date:** proiectul Supabase „Simulare Manageriala”; structura este în `supabase.sql`.
 

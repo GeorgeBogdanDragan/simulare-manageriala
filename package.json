@@ -1,7 +1,7 @@
 {
   "name": "simulare-manageriala",
   "productName": "Simulare Manageriala",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Simulare Manageriala - joc managerial (reconstruire 2026)",
   "author": "George Bogdan Drăgan",
   "main": "main.js",
@@ -40,7 +40,14 @@
       "output": "dist",
       "buildResources": "build"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "GeorgeBogdanDragan",
+        "repo": "simulare-manageriala",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -50,5 +57,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
   }
 }

@@ -1,0 +1,54 @@
+{
+  "name": "simulare-manageriala",
+  "productName": "Simulare Manageriala",
+  "version": "2.2.0",
+  "description": "Simulare Manageriala - joc managerial (reconstruire 2026)",
+  "author": "George Bogdan Drăgan",
+  "main": "main.js",
+  "build": {
+    "appId": "ro.ugal.simularemanageriala",
+    "productName": "Simulare Manageriala",
+    "files": [
+      "main.js",
+      "app/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Simulare Manageriala",
+      "artifactName": "Simulare-Manageriala-Setup-${version}.exe",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "language": "1048"
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "repository": "https://github.com/GeorgeBogdanDragan/simulare-manageriala",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  }
+}

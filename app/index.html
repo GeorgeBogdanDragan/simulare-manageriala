@@ -1,0 +1,2975 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulare Managerială</title>
+<style id="sm-style">
+/* Layout: bară laterală de navigare (meniurile aplicației originale) + spațiu de lucru cu tabele dense, cifre aliniate. */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --ink:#18202c; --muted:#5d6878; --line:#d9dee6;
+  --accent:#1f47b8; --accent-soft:#e3e9fb; --good:#1d7a4a; --bad:#b4342a; --warn:#9a6a00;
+  --side:#121a2b; --side-ink:#c9d2e3; --side-hi:#ffffff; --on-accent:#ffffff;
+  --f-display:"Segoe UI Semibold","Segoe UI",system-ui,sans-serif;
+  --f-body:"Segoe UI",system-ui,sans-serif;
+  --f-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141d; --panel:#171e2a; --ink:#e6eaf1; --muted:#97a2b4; --line:#2a3445;
+  --accent:#8aa6ff; --accent-soft:#1f2a46; --good:#5cc98e; --bad:#ff8a7d; --warn:#e3b54a;
+  --side:#0a0e15; --side-ink:#a9b4c7; --side-hi:#ffffff; --on-accent:#0b1020; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f141d; --panel:#171e2a; --ink:#e6eaf1; --muted:#97a2b4; --line:#2a3445;
+  --accent:#8aa6ff; --accent-soft:#1f2a46; --good:#5cc98e; --bad:#ff8a7d; --warn:#e3b54a;
+  --side:#0a0e15; --side-ink:#a9b4c7; --side-hi:#ffffff; --on-accent:#0b1020; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body)}
+#app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+aside{background:var(--side);color:var(--side-ink);padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.brand{font-family:var(--f-display);font-weight:800;color:var(--side-hi);font-size:20px;line-height:1.1;letter-spacing:.01em}
+.brand small{display:block;font:500 11px/1.4 var(--f-mono);color:var(--side-ink);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+nav{display:flex;flex-direction:column;gap:14px}
+.navgrp{display:flex;flex-direction:column;gap:2px}
+.navgrp h4{margin:0 0 4px 8px;font:600 10.5px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:#6f7d96}
+nav a{color:var(--side-ink);text-decoration:none;padding:7px 10px;border-radius:6px;font-size:14px}
+nav a:hover{background:#ffffff12;color:var(--side-hi)}
+nav a.on{background:var(--accent);color:var(--on-accent)}
+.side-foot{margin-top:auto;font-size:12px;line-height:1.45;color:#7d8aa3}
+.side-foot b{color:var(--side-ink);font-weight:500}
+main{padding:26px clamp(16px,3vw,40px) 60px;min-width:0}
+h1{font-family:var(--f-display);font-weight:700;font-size:28px;margin:0 0 4px;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:700;font-size:18px;margin:0 0 10px}
+.lede{color:var(--muted);margin:0 0 20px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500}
+input,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+input[type=number]{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.fields .wide{grid-column:1/-1}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px!important;color:var(--ink)!important}
+button{font:600 13.5px/1 var(--f-body);border-radius:6px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button:hover{border-color:var(--accent)}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+button.sm{padding:6px 9px;font-size:12.5px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font:600 11.5px/1.3 var(--f-body);color:var(--muted);background:color-mix(in srgb,var(--bg) 60%,var(--panel));position:sticky;top:0}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+tr.sel td{background:var(--accent-soft)}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.pill{display:inline-block;font:600 11px/1 var(--f-mono);padding:4px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.pill.g{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.pill.w{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.b{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.rank{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font:700 12px/1 var(--f-mono);background:var(--bg);border:1px solid var(--line)}
+.rank.r1{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.msg{padding:10px 14px;border-radius:8px;margin:0 0 16px;font-size:14px;border:1px solid}
+.msg.err{background:color-mix(in srgb,var(--bad) 9%,var(--panel));border-color:color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--bad)}
+.msg.ok{background:color-mix(in srgb,var(--good) 9%,var(--panel));border-color:color-mix(in srgb,var(--good) 40%,var(--line));color:var(--good)}
+.msg.info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font:600 22px/1.2 var(--f-mono);font-variant-numeric:tabular-nums;margin-top:4px}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:6px}
+.months span{height:8px;border-radius:2px;background:var(--line)}
+.months span.done{background:var(--accent)}
+.months span.next{background:var(--warn)}
+.formula{font:500 16px/1.9 var(--f-mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto}
+.formula sup{font-size:11px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+svg text{fill:var(--muted);font:11px var(--f-mono)}
+.overlay{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:50}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:560px;width:100%;padding:20px}
+.dlg textarea{width:100%;min-height:180px;font:12px var(--f-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+.status{font:500 11.5px/1.3 var(--f-mono);color:#7d8aa3}
+@media (max-width:820px){#app{grid-template-columns:1fr}aside{padding:14px}nav{flex-direction:row;flex-wrap:wrap}.navgrp{flex-direction:row;flex-wrap:wrap}.navgrp h4{display:none}.side-foot{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="application/json" id="sm-state"></script>
+<script id="qr-lib">//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
+<script id="sm-code">
+"use strict";
+/* ===== Model de calcul (reconstruit din Simulare Manageriala.exe, 2005) =====
+   Cerere generată  CG_i = N · P^eP · Pub^ePub · Prom^eProm · FV^eFV · K_i
+   Cerere reală firmă CRF_i = Cerere_reală(lună) · CG_i / Σ CG
+   Stoc PF final = max(0, Producție + Stoc PF anterior − CRF);  Q vândută = Producție + Stoc PF ant. − Stoc PF final
+   CA = Preț · Q;  Stoc MP final = Achiziții + Stoc MP ant. − Producție/Productia100kg·100
+   Costuri = Modernizare + ChAchizMP·Achiziții/100 + Cercetare MK + ChStocPF·StocPF ant. + ChStocMP·StocMP ant.
+           + Dobândă + CV·Producție + CF + Publicitate + Promovare + Forța de vânzare + Cumpărare acțiuni
+   Profit = CA − Costuri + Vânzare acțiuni;  Rentabilitate = Profit/CA·100;  Lichiditate = Lichiditate ant. + Profit
+   Dobândă = RataDob/100 · ValCredit în lunile (luna credit, luna credit + termen rambursare]
+   Cotă piață = CA_i / Σ CA ·100;  Poziția = clasament după profit. */
+const STATE_EL=document.getElementById("sm-state");
+const LSKEY="simulare-manageriala-v1";
+const DESKTOP=/Electron/.test(navigator.userAgent);
+let S=null, artifactApi=null, artifactChecked=false, flash=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=0)=>v==null||isNaN(v)?"–":Number(v).toLocaleString("ro-RO",{minimumFractionDigits:d,maximumFractionDigits:d});
+const uid=()=>Math.random().toString(36).slice(2,10);
+const LUNI=["ian.","feb.","mar.","apr.","mai","iun.","iul.","aug.","sep.","oct.","nov.","dec."];
+
+/* ---------- date demonstrative (piața „Bere” din baza originală) ---------- */
+function seed(){
+  const p={id:"p_bere",nume:"Bere",um:"bax",pretMin:17,pretMax:27,prod100kg:1360,valCredit:150000,cresCap:10000,ramb:5,rataDob:2,
+    valMod:50000,cresK:0.2,valMK:30000,nrProd:100000,eP:-2,ePub:0.13,eProm:0.25,eFV:0.25,chStocPF:1,chAchizMP:267,chStocMP:1.2,
+    cerere:[120000,144000,168000,192000,216000,240000,240000,240000,216000,192000,168000,144000]};
+  const s1={id:"s_g1",nume:"Grupa1",piataId:p.id}, s2={id:"s_g2",nume:"Grupa2",piataId:p.id};
+  const F=[["Bucegi",4780000,160000,13,37000,200000,.65],["Ciuc",6010000,180000,13,38500,145000,.8],["Noroc",5400000,164000,14,44500,155000,.75],
+    ["Silva",5200000,140000,15,40000,150000,.7],["Timisoreana",5500000,171000,14,45300,180000,.7],["Tuborg",5000000,152000,14,36200,167500,.8]]
+    .map(r=>({id:"f_"+r[0].toLowerCase(),sesiuneId:s1.id,nume:r[0],cs:r[1],cf:r[2],cv:r[3],cap:r[4],lich:r[5],k:r[6]}));
+  const D={Bucegi:[20,8000,9000,8000,19000,1450],Ciuc:[23,12000,10000,10000,21000,1600],Noroc:[19,6000,8000,7000,23000,1750],
+    Silva:[22,9000,9000,9000,19000,1450],Timisoreana:[27,10000,12000,9000,35000,3400],Tuborg:[25,11000,10000,12000,20000,1550]};
+  const dec=F.map(f=>{const d=D[f.nume];return {id:uid(),firmaId:f.id,luna:1,pret:d[0],pub:d[1],prom:d[2],fv:d[3],prod:d[4],achiz:d[5],
+    vanzAct:0,cumparatorId:"",credit:false,mod:false,mk:false};});
+  const st={version:1,savedAt:0,demo:true,piete:[p],sesiuni:[s1,s2],firme:F,decizii:dec,rezultate:[]};
+  const r=simulate(st,s1.id); st.rezultate=r.rows;
+  return st;
+}
+
+/* ---------- industrii predefinite ---------- */
+const INDUSTRII=[
+ {id:"bere",nume:"Bere",descr:"Piața din aplicația originală (2005): sezon de vară, firme cu caracteristici diferite."},
+ {id:"racoritoare",nume:"Băuturi răcoritoare și apă minerală",descr:"Sezonalitate puternică vara; cumpărători sensibili la preț.",um:"bax (6 × 2 l)",u100:900,mp100:380,pmin:14,pmax:24,cv:10,e:[-2.2,.15,.22,.2],sez:[70,72,85,100,125,150,170,165,120,95,78,75],q:180000},
+ {id:"inghetata",nume:"Înghețată",descr:"Sezonalitate extremă: stocurile și capacitatea devin decizii-cheie.",um:"bax (24 buc.)",u100:40,mp100:260,pmin:40,pmax:70,cv:22,e:[-1.8,.18,.25,.15],sez:[15,18,35,60,115,175,200,190,105,45,22,20],q:30000},
+ {id:"lactate",nume:"Lactate (iaurt, brânzeturi)",descr:"Cerere stabilă, preț foarte sensibil, marje mici.",um:"bax (20 buc.)",u100:30,mp100:220,pmin:28,pmax:42,cv:16,e:[-2.6,.1,.18,.22],sez:[95,95,100,100,105,105,100,100,100,100,100,100],q:60000},
+ {id:"ciocolata",nume:"Ciocolată și dulciuri",descr:"Vârfuri de Crăciun și Paște; publicitatea contează mult.",um:"bax (20 tablete)",u100:50,mp100:900,pmin:60,pmax:95,cv:25,e:[-1.6,.22,.2,.15],sez:[80,95,105,125,80,70,65,70,85,100,130,175],q:25000},
+ {id:"cafea",nume:"Cafea",descr:"Cerere stabilă, brand puternic; prețul contează mai puțin.",um:"bax (12 × 250 g)",u100:30,mp100:2600,pmin:160,pmax:240,cv:45,e:[-1.3,.2,.15,.12],sez:[110,108,104,98,92,88,86,88,98,106,112,120],q:9000},
+ {id:"detergenti",nume:"Cosmetice și detergenți",descr:"Marketingul domină; prețul contează mai puțin.",um:"bax (6 × 1,5 l)",u100:11,mp100:480,pmin:110,pmax:170,cv:35,e:[-1.4,.28,.22,.15],sez:[95,95,105,110,105,100,95,95,100,105,100,95],q:12000},
+ {id:"ciment",nume:"Ciment și materiale de construcții",descr:"B2B, sezon primăvară–toamnă; forța de vânzare contează mult, publicitatea aproape deloc.",um:"tonă",u100:0.1,mp100:18,pmin:380,pmax:520,cv:120,e:[-2,.03,.08,.35],sez:[35,45,85,115,135,140,145,140,125,105,70,40],q:60000},
+ {id:"anvelope",nume:"Anvelope",descr:"Două vârfuri, primăvara și toamna, la schimbarea anvelopelor.",um:"buc.",u100:10,mp100:900,pmin:260,pmax:400,cv:70,e:[-1.7,.15,.2,.22],sez:[50,60,140,190,110,70,60,70,110,190,150,60],q:40000}];
+const rnd=(v,s)=>Math.round(v/s)*s;
+function piataDinIndustrie(ind){
+  if(ind.id==="bere"){const p=seed().piete[0];return {...p,id:uid(),industrie:"bere",crestereAn2:5,firmaImplicita:{cs:5000000,cf:160000,cv:14,cap:40000,lich:165000,k:.7}};}
+  const mean=ind.sez.reduce((a,b)=>a+b,0)/12,peak=Math.max(...ind.sez)/mean,pmid=(ind.pmin+ind.pmax)/2,mpU=ind.mp100/ind.u100;
+  const qa=ind.q/6,contr=pmid-ind.cv-mpU,cf=rnd(.45*qa*contr,1000),cap=rnd(qa*Math.max(1.2,peak*.95),100);
+  return {id:uid(),industrie:ind.id,nume:ind.nume,um:ind.um,pretMin:ind.pmin,pretMax:ind.pmax,prod100kg:ind.u100,chAchizMP:ind.mp100,
+    chStocMP:Math.round(ind.mp100*.0008*100)/100,chStocPF:Math.round(pmid*.03*100)/100,valCredit:rnd(3*cf,1000),rataDob:1.5,ramb:5,cresCap:rnd(cap*.2,100),
+    valMod:rnd(.35*cf,1000),cresK:.1,valMK:rnd(.2*cf,1000),nrProd:100000,eP:ind.e[0],ePub:ind.e[1],eProm:ind.e[2],eFV:ind.e[3],crestereAn2:5,
+    cerere:ind.sez.map(v=>rnd(ind.q*v/mean,100)),firmaImplicita:{cs:rnd(30*cf,10000),cf,cv:ind.cv,cap,lich:rnd(1.2*cf,1000),k:.7}};}
+const nrRunde=sid=>{const s=sesiune(sid);return s&&s.runde===24?24:12;};
+function cerereLuna(p,l){return Math.round(p.cerere[(l-1)%12]*(l>12?1+(p.crestereAn2||0)/100:1));}
+const lunaLbl=l=>`${LUNI[(l-1)%12]}${l>12?" an 2":""}`;
+
+/* ---------- motor de simulare ---------- */
+const sesiune=id=>S.sesiuni.find(x=>x.id===id);
+const piata=id=>S.piete.find(x=>x.id===id);
+const firma=id=>S.firme.find(x=>x.id===id);
+const firmeSes=sid=>S.firme.filter(f=>f.sesiuneId===sid).sort((a,b)=>a.nume.localeCompare(b.nume,"ro"));
+const rezSes=sid=>S.rezultate.filter(r=>r.sesiuneId===sid);
+const ultimaLuna=(sid,st=S)=>st.rezultate.filter(r=>r.sesiuneId===sid).reduce((m,r)=>Math.max(m,r.luna),0);
+const decFirma=(fid,st=S)=>st.decizii.filter(d=>d.firmaId===fid);
+function kEfectiv(f,luna,st=S){const p=piata(st.sesiuni.find(s=>s.id===f.sesiuneId).piataId,st);
+  return f.k+(decFirma(f.id,st).some(d=>d.mod&&d.luna<=luna)?(p?p.cresK:0):0);}
+function capEfectiv(f,luna,st=S){const p=st.piete.find(x=>x.id===st.sesiuni.find(s=>s.id===f.sesiuneId).piataId);
+  return f.cap+(decFirma(f.id,st).some(d=>d.credit&&d.luna<luna)?p.cresCap:0);}
+function csEfectiv(f,luna,st=S){let cs=f.cs;
+  st.decizii.forEach(d=>{if(d.luna>luna||!d.vanzAct)return; if(d.firmaId===f.id)cs-=d.vanzAct; if(d.cumparatorId===f.id)cs+=d.vanzAct;});return cs;}
+function prevRez(sid,fid,luna,st=S){return st.rezultate.find(r=>r.sesiuneId===sid&&r.firmaId===fid&&r.luna===luna-1)||null;}
+function piataOf(st,sid){const s=st.sesiuni.find(x=>x.id===sid);return st.piete.find(p=>p.id===s.piataId);}
+function simulate(st,sid){
+  const p=piataOf(st,sid), luna=ultimaLuna(sid,st)+1, N=st.sesiuni.find(x=>x.id===sid).runde===24?24:12;
+  if(luna>N) return {err:`Simularea s-a încheiat: au fost generate rezultate pentru toate cele ${N} runde.`};
+  const firmeS=st.firme.filter(f=>f.sesiuneId===sid);
+  const decs=st.decizii.filter(d=>d.luna===luna&&firmeS.some(f=>f.id===d.firmaId));
+  if(!decs.length) return {err:`Nu au fost luate decizii pentru luna a ${luna}-a.`};
+  const cerere=cerereLuna(p,luna);
+  if(!(cerere>0)) return {err:`Nu a fost definită cererea reală pentru luna a ${luna}-a pe piața ${p.nume}.`};
+  const pow=Math.pow;
+  const cg=decs.map(d=>{const f=st.firme.find(x=>x.id===d.firmaId);
+    const kk=f.k+(st.decizii.some(x=>x.firmaId===f.id&&x.mod&&x.luna<=luna)?p.cresK:0);
+    return p.nrProd*pow(d.pret,p.eP)*pow(d.pub,p.ePub)*pow(d.prom,p.eProm)*pow(d.fv,p.eFV)*kk;});
+  const sum=cg.reduce((a,b)=>a+b,0);
+  let totCA=0;
+  const rows=decs.map((d,i)=>{
+    const f=st.firme.find(x=>x.id===d.firmaId);
+    const pr=st.rezultate.find(r=>r.sesiuneId===sid&&r.firmaId===f.id&&r.luna===luna-1);
+    const sPF=pr?pr.stocPF:0, sMP=pr?pr.stocMP:0, lichAnt=pr?pr.lich:f.lich;
+    const crf=sum?cerere*cg[i]/sum:0;
+    let stocPF=d.prod+sPF-crf; if(stocPF<0)stocPF=0;
+    const q=d.prod+sPF-stocPF, ca=d.pret*q; totCA+=ca;
+    const stocMP=d.achiz+sMP-d.prod/p.prod100kg*100;
+    const cr=st.decizii.find(x=>x.firmaId===f.id&&x.credit);
+    const dob=(cr&&luna>cr.luna&&cr.luna+p.ramb>=luna)?p.rataDob/100*p.valCredit:0;
+    const cump=st.decizii.filter(x=>x.luna===luna&&x.cumparatorId===f.id).reduce((a,x)=>a+(x.vanzAct||0),0);
+    const costMod=d.mod?p.valMod:0, costMK=d.mk?p.valMK:0, costMP=p.chAchizMP*d.achiz/100;
+    const costStoc=p.chStocPF*sPF+sMP*p.chStocMP;
+    const costOp=f.cv*d.prod+f.cf, costMkt=d.pub+d.prom+d.fv;
+    const costuri=costMod+costMP+costMK+costStoc+dob+costOp+costMkt+cump;
+    const profit=ca-costuri+(d.vanzAct||0);
+    return {sesiuneId:sid,firmaId:f.id,luna,cg:Math.round(cg[i]),crf:Math.round(crf),q:Math.round(q),ca:Math.round(ca),
+      stocPF:Math.round(stocPF),stocMP:Math.round(stocMP),profit:Math.round(profit),r:ca?Math.round(profit/ca*100):0,
+      lich:Math.round(lichAnt+profit),
+      det:{costMod,costMK,costMP:Math.round(costMP),costStoc:Math.round(costStoc),dob,costOp,costMkt,cump,vanz:d.vanzAct||0,costuri:Math.round(costuri)}};
+  });
+  rows.forEach(r=>r.cota=totCA?Math.round(r.ca/totCA*100):0);
+  [...rows].sort((a,b)=>b.profit-a.profit).forEach((r,i)=>r.poz=i+1);
+  const lipsa=firmeS.filter(f=>!decs.some(d=>d.firmaId===f.id)).map(f=>f.nume);
+  return {rows:st.rezultate.concat(rows),luna,lipsa,noi:rows};
+}
+
+/* ---------- persistență ---------- */
+function loadState(){
+  let emb=null,loc=null;
+  try{const t=STATE_EL.textContent.trim(); if(t) emb=JSON.parse(t);}catch(e){}
+  try{const t=localStorage.getItem(LSKEY); if(t) loc=JSON.parse(t);}catch(e){}
+  if(emb&&loc&&loc.savedAt>emb.savedAt) return loc;
+  return emb||loc||seed();
+}
+function buildDoc(st){
+  const json=JSON.stringify(st).replace(/</g,"\\u003c");
+  const style=document.getElementById("sm-style").textContent;
+  const code=document.getElementById("sm-code").textContent;
+  const head=document.head.innerHTML.split('<style id="sm-style">')[0];
+  return `<!DOCTYPE html>\n<html lang="ro">\n<head>${head}<style id="sm-style">${style}</style>\n</head>\n<body>\n<div id="app"></div>\n<script type="application/json" id="sm-state">${json}<\/script>\n<script id="sm-code">${code}<\/script>\n</body>\n</html>\n`;
+}
+let saving=false;
+async function save(msg){
+  S.savedAt=Date.now(); S.demo=false;
+  try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}
+  if(msg) try{sessionStorage.setItem(LSKEY+"-flash",JSON.stringify(msg));}catch(e){}
+  if(artifactApi){
+    saving=true; render();
+    try{await artifactApi.publish(buildDoc(S)); return;}
+    catch(e){saving=false; flash={t:"err",m:"Salvarea pe server nu a reușit ("+(e&&(e.code||e.message)||"eroare")+"). Datele sunt păstrate în acest browser; folosiți Export ca rezervă."};}
+  } else if(msg) flash=msg;
+  render();
+}
+
+/* ---------- interfață ---------- */
+const VIEWS={
+  panou:["Panou","General"], piete:["Piețe de desfacere","Vizualizare"], sesiuni:["Sesiuni de lucru","Vizualizare"],
+  firme:["Firme","Vizualizare"], decizii:["Decizii","Vizualizare"], rezultate:["Rezultate","Vizualizare"],
+  telefoane:["Colectare pe telefoane","Opțiuni"], simulare:["Generare rezultate","Opțiuni"], stergere:["Ștergere simulări","Opțiuni"], date:["Export / import","Opțiuni"],
+  "raport-rezultate":["Raport rezultate","Rapoarte"], "raport-firme":["Raport firme","Rapoarte"], "raport-piata":["Raport piață","Rapoarte"],
+  "studiu-mk":["Studii de marketing","Rapoarte"], despre:["Despre aplicație","Ajutor"]
+};
+let ui={ses:null,editDec:null,editPiata:null,editFirma:null,rapLuna:null,mkFirma:null,decFirma:null};
+try{Object.assign(ui,JSON.parse(localStorage.getItem(LSKEY+"-ui")||"{}"));}catch(e){}
+function setUi(o){Object.assign(ui,o);try{localStorage.setItem(LSKEY+"-ui",JSON.stringify({ses:ui.ses,rapLuna:ui.rapLuna,mkFirma:ui.mkFirma,decFirma:ui.decFirma}));}catch(e){}render();}
+function view(){const h=location.hash.slice(1);return VIEWS[h]?h:"panou";}
+window.addEventListener("hashchange",()=>{flash=null;render();if(view()==="telefoane"){publishAll(curSes());pollDecizii(true);}});
+function curSes(){if(!sesiune(ui.ses)) ui.ses=(S.sesiuni[0]||{}).id||null; return ui.ses;}
+function sesPicker(id="ses"){const c=curSes();
+  return `<label class="f">Sesiune de lucru<select id="${id}" data-act="pick-ses">${S.sesiuni.map(s=>`<option value="${s.id}" ${s.id===c?"selected":""}>${esc(s.nume)} · ${esc((piata(s.piataId)||{}).nume)}</option>`).join("")}</select></label>`;}
+
+function render(){
+  const v=view();
+  const groups={};Object.entries(VIEWS).forEach(([k,[t,g]])=>{(groups[g]=groups[g]||[]).push(`<a href="#${k}" class="${k===v?"on":""}">${t}</a>`);});
+  const store=DESKTOP?"date salvate pe acest calculator":!artifactChecked?"se verifică salvarea…":saving?"se salvează…":artifactApi?"salvare automată activă":"salvare doar în acest browser";
+  $("#app").innerHTML=`<aside><div class="brand">Simulare Managerială<small>joc managerial · 12 sau 24 de runde</small></div>
+    <nav>${Object.entries(groups).map(([g,a])=>`<div class="navgrp"><h4>${g}</h4>${a.join("")}</div>`).join("")}</nav>
+    <div class="side-foot"><span class="status">● ${store}</span><br><br>Reconstruire 2026 a aplicației realizate în 2004–2005 la disciplina <b>Simularea Proceselor Economice</b>, FSEA Galați.</div></aside>
+    <main>${flashHtml()}${(R[v]||R.panou)()}</main>`;
+}
+function flashHtml(){if(!flash){try{const t=sessionStorage.getItem(LSKEY+"-flash");if(t){flash=JSON.parse(t);sessionStorage.removeItem(LSKEY+"-flash");}}catch(e){}}
+  if(!flash)return "";const f=flash;flash=null;return `<div class="msg ${f.t}">${esc(f.m)}</div>`;}
+const ok=m=>({t:"ok",m}), err=m=>{flash={t:"err",m};render();};
+
+const R={};
+R.panou=()=>{
+  const sid=curSes(); if(!sid) return `<h1>Simulare Managerială</h1><p class="lede">Definiți o piață și o sesiune de lucru pentru a începe.</p>`;
+  const s=sesiune(sid),p=piata(s.piataId),ul=ultimaLuna(sid),fs=firmeSes(sid);
+  const N=nrRunde(sid), next=ul+1, decNext=S.decizii.filter(d=>d.luna===next&&fs.some(f=>f.id===d.firmaId));
+  const last=rezSes(sid).filter(r=>r.luna===ul).sort((a,b)=>a.poz-b.poz);
+  return `<h1>${esc(s.nume)} <span class="muted" style="font-weight:500">· piața ${esc(p.nume)}</span></h1>
+  <p class="lede">${S.demo?"Date demonstrative: piața „Bere” și firmele din baza de date originală, cu deciziile pentru luna 1 deja simulate. ":""}Fluxul de lucru: piață → sesiune → firme → decizii lunare → generare rezultate → rapoarte.</p>
+  <div class="bar">${sesPicker()}</div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Runde simulate</div><div class="v">${ul} / ${N}</div><div class="months" style="grid-template-columns:repeat(${N},1fr)">${Array.from({length:N},(_,i)=>`<span class="${i<ul?"done":i===ul?"next":""}" title="Runda ${i+1}"></span>`).join("")}</div></div>
+    <div class="tile"><div class="k">Firme în sesiune</div><div class="v">${fs.length}</div></div>
+    <div class="tile"><div class="k">Decizii pentru runda ${next>N?"–":next}</div><div class="v">${next>N?"–":decNext.length+" / "+fs.length}</div></div>
+    <div class="tile"><div class="k">Cerere reală runda ${next>N?N:next}</div><div class="v">${fmt(cerereLuna(p,Math.min(next,N)))}</div><div class="k">${esc(p.um)} · ${lunaLbl(Math.min(next,N))}</div></div>
+  </div>
+  <div class="row" style="margin-bottom:18px"><a href="#decizii"><button class="pri">Introdu decizii</button></a><a href="#simulare"><button>Generează rezultatele rundei ${next>N?"–":next}</button></a><a href="#raport-rezultate"><button>Raport rezultate</button></a></div>
+  ${last.length?`<div class="card"><h2>Clasament după luna ${ul}</h2>${tabelRez(last,p)}</div>`:`<div class="msg info">Încă nu există rezultate pentru această sesiune.</div>`}
+  ${ul>0?`<div class="grid2"><div class="card"><h2>Profit cumulat</h2>${chartEvol(sid,"profit",true)}</div><div class="card"><h2>Cotă de piață (%)</h2>${chartEvol(sid,"cota",false)}</div></div>`:""}`;
+};
+function tabelRez(rows,p){
+  return `<div class="tw"><table><thead><tr><th>Poz.</th><th>Firma</th><th class="n">Cerere generată</th><th class="n">Cerere reală firmă</th><th class="n">Q vândută</th><th class="n">Cifra de afaceri</th><th class="n">Stoc PF</th><th class="n">Stoc MP</th><th class="n">Profit</th><th class="n">Rentab. %</th><th class="n">Lichiditate</th><th class="n">Cotă %</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><span class="rank ${r.poz===1?"r1":""}">${r.poz}</span></td><td>${esc((firma(r.firmaId)||{}).nume)}</td><td class="n">${fmt(r.cg)}</td><td class="n">${fmt(r.crf)}</td><td class="n">${fmt(r.q)}</td><td class="n">${fmt(r.ca)}</td><td class="n">${fmt(r.stocPF)}</td><td class="n">${fmt(r.stocMP)}</td><td class="n ${r.profit<0?"neg":"pos"}">${fmt(r.profit)}</td><td class="n ${r.r<0?"neg":""}">${r.r}</td><td class="n ${r.lich<0?"neg":""}">${fmt(r.lich)}</td><td class="n">${r.cota}</td></tr>`).join("")}</tbody></table></div>`;
+}
+const PALETA=["#1f47b8","#c2410c","#1d7a4a","#8b3fb0","#b8860b","#0e7490","#be185d","#4b5563","#65a30d","#7c2d12"];
+function chartEvol(sid,key,cum){
+  const fs=firmeSes(sid),ul=ultimaLuna(sid); if(!ul)return"";
+  const series=fs.map(f=>{let acc=0;const pts=[];for(let m=1;m<=ul;m++){const r=S.rezultate.find(x=>x.sesiuneId===sid&&x.firmaId===f.id&&x.luna===m);if(r){acc=cum?acc+r[key]:r[key];pts.push([m,acc]);}}return {f,pts};}).filter(s=>s.pts.length);
+  const all=series.flatMap(s=>s.pts.map(p=>p[1]));let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi===lo)hi=lo+1;
+  const W=520,H=220,L=64,Rr=12,T=12,B=26,xs=m=>L+(ul===1?(W-L-Rr)/2:(m-1)/(ul-1)*(W-L-Rr)),ys=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const ticks=[lo,(lo+hi)/2,hi];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evoluție ${key}">
+   ${ticks.map(t=>`<line x1="${L}" x2="${W-Rr}" y1="${ys(t)}" y2="${ys(t)}" stroke="var(--line)"/><text x="${L-6}" y="${ys(t)+4}" text-anchor="end">${fmt(t)}</text>`).join("")}
+   ${lo<0?`<line x1="${L}" x2="${W-Rr}" y1="${ys(0)}" y2="${ys(0)}" stroke="var(--muted)" stroke-dasharray="3 3"/>`:""}
+   ${Array.from({length:ul},(_,i)=>`<text x="${xs(i+1)}" y="${H-8}" text-anchor="middle">L${i+1}</text>`).join("")}
+   ${series.map((s,i)=>`<polyline fill="none" stroke="${PALETA[i%10]}" stroke-width="2" points="${s.pts.map(p=>xs(p[0])+","+ys(p[1])).join(" ")}"/>${s.pts.map(p=>`<circle cx="${xs(p[0])}" cy="${ys(p[1])}" r="3" fill="${PALETA[i%10]}"><title>${esc(s.f.nume)} · L${p[0]}: ${fmt(p[1])}</title></circle>`).join("")}`).join("")}
+  </svg><div class="row small">${series.map((s,i)=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${PALETA[i%10]};vertical-align:-1px"></span> ${esc(s.f.nume)}</span>`).join("")}</div>`;
+}
+
+/* --- Piețe --- */
+const PF=[["nume","Denumire piață","t"],["um","Unitate de măsură","t"],["pretMin","Preț minim","n"],["pretMax","Preț maxim","n"],
+ ["nrProd","Nr. produse vândute (N)","n"],["eP","Elasticitate preț","n"],["ePub","Elasticitate publicitate","n"],["eProm","Elasticitate promovare","n"],["eFV","Elasticitate forță de vânzare","n"],
+ ["prod100kg","Producție la 100 kg MP","n"],["chAchizMP","Cheltuieli achiziție MP (/100 kg)","n"],["chStocMP","Cheltuieli stocare MP","n"],["chStocPF","Cheltuieli stocare PF","n"],
+ ["valCredit","Valoare credit","n"],["rataDob","Rata dobânzii (% lunar)","n"],["ramb","Termen rambursare (luni)","n"],["cresCap","Creștere capacitate (credit)","n"],
+ ["valMod","Investiție modernizare","n"],["cresK","Creștere coef. calitate","n"],["valMK","Investiție cercetare MK","n"],["crestereAn2","Creșterea pieței în anul 2 (%)","n"]];
+R.piete=()=>{
+  const ed=ui.editPiata?S.piete.find(p=>p.id===ui.editPiata):null; const neu=ui.editPiata==="__new";
+  const p=ed||(neu?{id:"",nume:"",um:"buc",pretMin:1,pretMax:10,nrProd:10000,eP:-2,ePub:.1,eProm:.2,eFV:.2,prod100kg:100,chAchizMP:100,chStocMP:1,chStocPF:1,valCredit:100000,rataDob:2,ramb:5,cresCap:1000,valMod:10000,cresK:.1,valMK:10000,crestereAn2:5,cerere:Array(12).fill(0)}:null);
+  return `<h1>Piețe de desfacere</h1><p class="lede">Caracteristicile generale ale pieței influențează rezultatele simulărilor. Cererea reală se definește pe cele 12 luni ale anului; într-un joc de 24 de runde, anul 2 repetă sezonalitatea cu creșterea indicată.</p>
+  <div class="card"><h2>Piață nouă dintr-o industrie</h2><p class="small muted" style="margin-top:0">Parametrii (prețuri, costuri, elasticități, sezonalitate, firme implicite) sunt completați automat; îi puteți modifica după creare.</p>
+   <div class="row"><select id="ind_sel" style="min-width:260px">${INDUSTRII.map(i=>`<option value="${i.id}">${esc(i.nume)}</option>`).join("")}</select><button class="pri" data-act="add-ind">Creează piața</button></div>
+   <div class="tw" style="margin-top:12px"><table><tbody>${INDUSTRII.map(i=>`<tr><td><b>${esc(i.nume)}</b></td><td class="small" style="white-space:normal">${esc(i.descr)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="tw" style="margin-bottom:18px"><table><thead><tr><th>Piață</th><th>Industrie</th><th>UM</th><th class="n">Preț min–max</th><th class="n">N</th><th class="n">e preț</th><th class="n">e pub.</th><th class="n">e prom.</th><th class="n">e FV</th><th class="n">Cerere anuală</th><th>Sesiuni</th><th></th></tr></thead><tbody>
+  ${S.piete.map(x=>`<tr class="${ed&&ed.id===x.id?"sel":""}"><td><b>${esc(x.nume)}</b></td><td>${esc((INDUSTRII.find(i=>i.id===x.industrie)||{nume:"personalizată"}).nume)}</td><td>${esc(x.um)}</td><td class="n">${x.pretMin}–${x.pretMax}</td><td class="n">${fmt(x.nrProd)}</td><td class="n">${x.eP}</td><td class="n">${x.ePub}</td><td class="n">${x.eProm}</td><td class="n">${x.eFV}</td><td class="n">${fmt(x.cerere.reduce((a,b)=>a+b,0))}</td><td>${S.sesiuni.filter(s=>s.piataId===x.id).length}</td><td><button class="sm" data-act="edit-piata" data-id="${x.id}">Editează</button> <button class="sm danger" data-act="del-piata" data-id="${x.id}">Șterge</button></td></tr>`).join("")}
+  </tbody></table></div>
+  ${p?`<form class="card" id="fpiata" data-id="${p.id}"><h2>${neu?"Piață nouă":"Editare piață · "+esc(p.nume)}</h2>
+   <div class="fields">${PF.map(([k,l,t])=>`<label class="f">${l}<input id="pf_${k}" name="${k}" type="${t==="n"?"number":"text"}" step="any" value="${esc(p[k])}" required></label>`).join("")}</div>
+   <h2 style="margin-top:18px">Fluctuația cererii reale (${esc(p.um)})</h2>
+   <div class="fields">${p.cerere.map((c,i)=>`<label class="f">Luna ${i+1} · ${LUNI[i]}<input id="pc_${i}" name="c${i}" type="number" min="0" value="${c}" required></label>`).join("")}</div>
+   <div class="row" style="margin-top:16px"><button class="pri" type="submit">Salvează piața</button><button type="button" data-act="cancel-piata">Renunță</button></div></form>`
+   :`<button class="pri" data-act="edit-piata" data-id="__new">Adaugă piață</button>`}`;
+};
+/* --- Sesiuni --- */
+R.sesiuni=()=>`<h1>Sesiuni de lucru</h1><p class="lede">O sesiune grupează firmele care concurează pe aceeași piață; rezultatele unei firme depind doar de deciziile celorlalte firme din grupă.</p>
+ <div class="tw" style="margin-bottom:18px"><table><thead><tr><th>Sesiune</th><th>Piață</th><th class="n">Firme</th><th class="n">Runde simulate</th><th></th></tr></thead><tbody>
+ ${S.sesiuni.map(s=>`<tr><td><b>${esc(s.nume)}</b></td><td>${esc((piata(s.piataId)||{}).nume)}</td><td class="n">${firmeSes(s.id).length}</td><td class="n">${ultimaLuna(s.id)} / ${s.runde===24?24:12}</td><td><button class="sm" data-act="ren-ses" data-id="${s.id}">Redenumește</button> <button class="sm danger" data-act="del-ses" data-id="${s.id}">Șterge</button></td></tr>`).join("")}</tbody></table></div>
+ <form class="card" id="fses"><h2>Sesiune nouă</h2><div class="fields"><label class="f">Denumire<input id="fs_nume" name="nume" required placeholder="ex. Grupa 3"></label>
+ <label class="f">Piață<select id="fs_piata" name="piataId">${S.piete.map(p=>`<option value="${p.id}">${esc(p.nume)}</option>`).join("")}</select></label>
+ <label class="f">Număr de runde în semestru<select id="fs_runde" name="runde"><option value="12">12 runde (una pe săptămână, 1 an simulat)</option><option value="24">24 de runde (două pe săptămână, 2 ani simulați)</option></select></label>
+ <label class="f">Număr de firme (echipe)<input id="fs_nrf" name="nrf" type="number" min="0" max="20" value="6"></label></div>
+ <p class="small muted">Firmele primesc caracteristicile implicite ale industriei și numele „Firma 1”, „Firma 2”…; le puteți redenumi la Firme.</p>
+ <div class="row" style="margin-top:14px"><button class="pri" type="submit" ${S.piete.length?"":"disabled"}>Adaugă sesiunea</button></div></form>`;
+/* --- Firme --- */
+const FF=[["nume","Denumire firmă","t"],["cs","Capital social","n"],["cf","Costuri fixe (lunar)","n"],["cv","Cost variabil unitar","n"],["cap","Capacitate de producție inițială","n"],["lich","Lichiditate inițială","n"],["k","Coeficient de calitate (K)","n"]];
+R.firme=()=>{const sid=curSes(),fs=sid?firmeSes(sid):[],ul=ultimaLuna(sid);
+  const ed=ui.editFirma&&ui.editFirma!=="__new"?firma(ui.editFirma):null, neu=ui.editFirma==="__new";
+  const f=ed||(neu?{nume:"",cs:5000000,cf:150000,cv:14,cap:40000,lich:150000,k:.7}:null);
+  return `<h1>Firme</h1><p class="lede">În cadrul unei sesiuni nu pot exista două firme cu aceeași denumire. Valorile curente includ efectul creditului (capacitate), al modernizării (K) și al tranzacțiilor cu acțiuni (capital social).</p>
+  <div class="bar">${sesPicker()}</div>
+  <div class="tw" style="margin-bottom:18px"><table><thead><tr><th>Firma</th><th class="n">Capital social</th><th class="n">Costuri fixe</th><th class="n">CV unitar</th><th class="n">Capacitate</th><th class="n">Lichiditate inițială</th><th class="n">K</th><th></th></tr></thead><tbody>
+  ${fs.map(x=>{const m=Math.max(1,ul+1);const cap=capEfectiv(x,m),k=kEfectiv(x,m),cs=csEfectiv(x,m);
+   return `<tr class="${ed&&ed.id===x.id?"sel":""}"><td><b>${esc(x.nume)}</b></td><td class="n">${fmt(cs)}${cs!==x.cs?` <span class="pill">din ${fmt(x.cs)}</span>`:""}</td><td class="n">${fmt(x.cf)}</td><td class="n">${fmt(x.cv)}</td><td class="n">${fmt(cap)}${cap!==x.cap?' <span class="pill g">+credit</span>':""}</td><td class="n">${fmt(x.lich)}</td><td class="n">${fmt(k,2)}${k!==x.k?' <span class="pill g">+mod.</span>':""}</td><td><button class="sm" data-act="edit-firma" data-id="${x.id}">Editează</button> <button class="sm danger" data-act="del-firma" data-id="${x.id}">Șterge</button></td></tr>`;}).join("")||`<tr><td colspan="8" class="muted">Nicio firmă în această sesiune.</td></tr>`}
+  </tbody></table></div>
+  ${f?`<form class="card" id="ffirma" data-id="${ed?ed.id:""}"><h2>${neu?"Firmă nouă în "+esc(sesiune(sid).nume):"Editare · "+esc(f.nume)}</h2>
+  <div class="fields">${FF.map(([k,l,t])=>`<label class="f">${l}<input id="ff_${k}" name="${k}" type="${t==="n"?"number":"text"}" step="any" min="${t==="n"?0:""}" value="${esc(f[k])}" required></label>`).join("")}</div>
+  <div class="row" style="margin-top:16px"><button class="pri" type="submit">Salvează firma</button><button type="button" data-act="cancel-firma">Renunță</button></div></form>`
+  :`<button class="pri" data-act="edit-firma" data-id="__new" ${sid?"":"disabled"}>Adaugă firmă</button>`}`;};
+/* --- Decizii --- */
+R.decizii=()=>{const sid=curSes(); if(!sid) return `<h1>Decizii</h1><p class="lede">Definiți întâi o sesiune.</p>`;
+  const fs=firmeSes(sid),p=piata(sesiune(sid).piataId),ul=ultimaLuna(sid);
+  if(!fs.length) return `<h1>Decizii</h1><div class="bar">${sesPicker()}</div><div class="msg info">Adăugați firme în sesiune pentru a putea lua decizii.</div>`;
+  if(!fs.some(f=>f.id===ui.decFirma)) ui.decFirma=fs[0].id;
+  const f=firma(ui.decFirma), ds=decFirma(f.id).sort((a,b)=>a.luna-b.luna);
+  const ed=ui.editDec&&ui.editDec!=="__new"?S.decizii.find(d=>d.id===ui.editDec):null;
+  const lastL=ds.reduce((m,d)=>Math.max(m,d.luna),0);
+  const N=nrRunde(sid);const prevD=ds.filter(x=>x.luna<=Math.max(lastL,ul)).pop();
+  const d=ed||{achiz:0,prod:0,pret:p.pretMin,pub:0,prom:0,fv:0,...(prevD?{achiz:prevD.achiz,prod:prevD.prod,pret:prevD.pret,pub:prevD.pub,prom:prevD.prom,fv:prevD.fv}:{}),luna:Math.min(N,Math.max(lastL,ul)+1),vanzAct:0,cumparatorId:"",credit:false,mod:false,mk:false};
+  const m=d.luna, cap=capEfectiv(f,m), pr=prevRez(sid,f.id,m), stMP=pr?pr.stocMP:0;
+  const usedCr=ds.find(x=>x.credit&&x.id!==(ed&&ed.id)), usedMod=ds.find(x=>x.mod&&x.id!==(ed&&ed.id)), usedMK=ds.find(x=>x.mk&&x.id!==(ed&&ed.id));
+  const locked=ed&&ed.luna<=ul;
+  const stat=fs.map(x=>{const nd=S.decizii.some(y=>y.firmaId===x.id&&y.luna===ul+1);return `<button class="sm ${x.id===f.id?"pri":""}" data-act="dec-firma" data-id="${x.id}">${esc(x.nume)} ${ul<N?(nd?"✓":"·"):""}</button>`;}).join(" ");
+  return `<h1>Decizii</h1><p class="lede">Pentru fiecare lună firmele decid achizițiile de materie primă, producția, prețul, bugetele de marketing și deciziile financiare. ✓ marchează firmele care au decis pentru runda ${ul<N?ul+1:N}. Formularul pornește de la decizia rundei anterioare.</p>
+  <div class="bar">${sesPicker()}</div><div class="row" style="margin-bottom:16px">${stat}</div>
+  <div class="tw" style="margin-bottom:18px"><table><thead><tr><th>Luna</th><th class="n">Achiziții MP</th><th class="n">Producție</th><th class="n">Preț</th><th class="n">Publicitate</th><th class="n">Promovare</th><th class="n">Forța de vânzare</th><th class="n">Vânzare acțiuni</th><th>Cumpărător</th><th>Credit</th><th>Modern.</th><th>Cerc. MK</th><th></th></tr></thead><tbody>
+  ${ds.map(x=>`<tr class="${ed&&ed.id===x.id?"sel":""}"><td>${x.luna} ${x.luna<=ul?'<span class="pill g">simulată</span>':""}</td><td class="n">${fmt(x.achiz)}</td><td class="n">${fmt(x.prod)}</td><td class="n">${x.pret}</td><td class="n">${fmt(x.pub)}</td><td class="n">${fmt(x.prom)}</td><td class="n">${fmt(x.fv)}</td><td class="n">${fmt(x.vanzAct)}</td><td>${esc((firma(x.cumparatorId)||{}).nume||"")}</td><td>${x.credit?"✓":""}</td><td>${x.mod?"✓":""}</td><td>${x.mk?"✓":""}</td><td><button class="sm" data-act="edit-dec" data-id="${x.id}">${x.luna<=ul?"Vezi":"Editează"}</button> ${x.luna<=ul?"":`<button class="sm danger" data-act="del-dec" data-id="${x.id}">Șterge</button>`}</td></tr>`).join("")||`<tr><td colspan="13" class="muted">${esc(f.nume)} nu are încă decizii.</td></tr>`}
+  </tbody></table></div>
+  ${ul>=N&&!ed?`<div class="msg info">Toate cele ${N} runde au fost simulate pentru această sesiune.</div>`:`
+  <form class="card" id="fdec" data-id="${ed?ed.id:""}"><h2>${ed?"Decizia "+esc(f.nume)+" · luna "+ed.luna:"Decizie nouă · "+esc(f.nume)}</h2>
+  ${locked?`<div class="msg info">Luna ${ed.luna} a fost deja simulată. Pentru a modifica decizia, ștergeți întâi simulările sesiunii (Opțiuni → Ștergere simulări).</div>`:""}
+  <div class="small muted" style="margin-bottom:12px">Capacitate de producție în luna ${m}: <b>${fmt(cap)}</b> ${esc(p.um)} · stoc MP disponibil din luna anterioară: <b>${fmt(stMP)}</b> kg · preț permis: <b>${p.pretMin}–${p.pretMax}</b> · capital social: <b>${fmt(csEfectiv(f,m-1))}</b></div>
+  <fieldset ${locked?"disabled":""} style="border:0;padding:0;margin:0"><div class="fields">
+   <label class="f">Runda<input id="fd_luna" name="luna" type="number" min="1" max="${N}" value="${d.luna}" required></label>
+   <label class="f">Achiziții materii prime (kg)<input id="fd_achiz" name="achiz" type="number" min="0" value="${d.achiz}" required></label>
+   <label class="f">Producție (${esc(p.um)})<input id="fd_prod" name="prod" type="number" min="0" value="${d.prod}" required></label>
+   <label class="f">Preț de vânzare<input id="fd_pret" name="pret" type="number" min="${p.pretMin}" max="${p.pretMax}" step="any" value="${d.pret}" required></label>
+   <label class="f">Publicitate<input id="fd_pub" name="pub" type="number" min="0" value="${d.pub}" required></label>
+   <label class="f">Promovare<input id="fd_prom" name="prom" type="number" min="0" value="${d.prom}" required></label>
+   <label class="f">Forța de vânzare<input id="fd_fv" name="fv" type="number" min="0" value="${d.fv}" required></label>
+   <label class="f">Vânzare acțiuni (valoare)<input id="fd_vanz" name="vanzAct" type="number" min="0" value="${d.vanzAct}"></label>
+   <label class="f">Firma cumpărătoare<select id="fd_cump" name="cumparatorId"><option value="">—</option>${fs.filter(x=>x.id!==f.id).map(x=>`<option value="${x.id}" ${x.id===d.cumparatorId?"selected":""}>${esc(x.nume)}</option>`).join("")}</select></label>
+   <div class="wide row" style="gap:22px">
+    <label class="f chk"><input id="fd_credit" name="credit" type="checkbox" ${d.credit?"checked":""} ${usedCr?"disabled":""}> Contractare credit (${fmt(p.valCredit)}, ${p.rataDob}%/lună, ${p.ramb} luni; capacitate +${fmt(p.cresCap)})${usedCr?` <span class="pill w">luat în luna ${usedCr.luna}</span>`:""}</label>
+    <label class="f chk"><input id="fd_mod" name="mod" type="checkbox" ${d.mod?"checked":""} ${usedMod?"disabled":""}> Modernizare (${fmt(p.valMod)}; K +${p.cresK})${usedMod?` <span class="pill w">făcută în luna ${usedMod.luna}</span>`:""}</label>
+    <label class="f chk"><input id="fd_mk" name="mk" type="checkbox" ${d.mk?"checked":""} ${usedMK?"disabled":""}> Cercetare de marketing (${fmt(p.valMK)})${usedMK?` <span class="pill w">făcută în luna ${usedMK.luna}</span>`:""}</label>
+   </div></div></fieldset>
+  <div class="row" style="margin-top:16px">${locked?"":`<button class="pri" type="submit">Salvează decizia</button>`}${ed?`<button type="button" data-act="cancel-dec">${locked?"Închide":"Renunță"}</button>`:""}</div></form>`}`;};
+/* --- Rezultate --- */
+R.rezultate=()=>{const sid=curSes(); if(!sid) return `<h1>Rezultate</h1>`;
+  const p=piata(sesiune(sid).piataId),ul=ultimaLuna(sid);
+  let html=`<h1>Rezultate</h1><p class="lede">Rezultatele generate nu pot fi modificate. Pentru fiecare lună, detaliul costurilor arată din ce s-a format profitul.</p><div class="bar">${sesPicker()}</div>`;
+  if(!ul) return html+`<div class="msg info">Nu există rezultate pentru această sesiune.</div>`;
+  for(let m=ul;m>=1;m--){const rows=rezSes(sid).filter(r=>r.luna===m).sort((a,b)=>a.poz-b.poz);
+    html+=`<div class="card"><h2>Runda ${m} · ${lunaLbl(m)} <span class="pill">cerere reală ${fmt(cerereLuna(p,m))} ${esc(p.um)}</span></h2>${tabelRez(rows,p)}
+    ${rows[0]&&rows[0].det?`<details style="margin-top:12px"><summary class="small" style="cursor:pointer">Detaliul costurilor</summary><div class="tw" style="margin-top:8px"><table><thead><tr><th>Firma</th><th class="n">Costuri fixe + variabile</th><th class="n">Marketing</th><th class="n">Achiziție MP</th><th class="n">Stocare</th><th class="n">Dobândă</th><th class="n">Modernizare</th><th class="n">Cercetare MK</th><th class="n">Cumpărare acțiuni</th><th class="n">Vânzare acțiuni</th><th class="n">Total costuri</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${esc((firma(r.firmaId)||{}).nume)}</td><td class="n">${fmt(r.det.costOp)}</td><td class="n">${fmt(r.det.costMkt)}</td><td class="n">${fmt(r.det.costMP)}</td><td class="n">${fmt(r.det.costStoc)}</td><td class="n">${fmt(r.det.dob)}</td><td class="n">${fmt(r.det.costMod)}</td><td class="n">${fmt(r.det.costMK)}</td><td class="n">${fmt(r.det.cump)}</td><td class="n">${fmt(r.det.vanz)}</td><td class="n">${fmt(r.det.costuri)}</td></tr>`).join("")}</tbody></table></div></details>`:""}</div>`;}
+  return html;};
+/* --- Simulare --- */
+R.simulare=()=>{const sid=curSes(); if(!sid) return `<h1>Generare rezultate</h1>`;
+  const fs=firmeSes(sid),ul=ultimaLuna(sid),next=ul+1,p=piata(sesiune(sid).piataId);
+  const cu=fs.filter(f=>S.decizii.some(d=>d.firmaId===f.id&&d.luna===next)),fara=fs.filter(f=>!cu.includes(f));
+  return `<h1>Generare rezultate</h1><p class="lede">Rezultatele se calculează pentru luna următoare ultimei luni simulate, pe baza deciziilor tuturor firmelor din sesiune.</p>
+  <div class="bar">${sesPicker()}</div>
+  ${next>nrRunde(sid)?`<div class="msg info">Simularea s-a încheiat: toate cele ${nrRunde(sid)} runde au rezultate.</div>`:`
+  <div class="card"><h2>Runda ${next} din ${nrRunde(sid)} · ${lunaLbl(next)}</h2>
+   <p>Cerere reală pe piața ${esc(p.nume)}: <b>${fmt(cerereLuna(p,next))}</b> ${esc(p.um)}.</p>
+   <p>Firme cu decizii: ${cu.length?cu.map(f=>`<span class="pill g">${esc(f.nume)}</span>`).join(" "):'<span class="muted">niciuna</span>'}</p>
+   ${fara.length?`<p>Fără decizii (nu vor participa în runda ${next}): ${fara.map(f=>`<span class="pill w">${esc(f.nume)}</span>`).join(" ")}</p>`:""}
+   <button class="pri" data-act="simuleaza" ${cu.length?"":"disabled"}>Generează rezultatele pentru runda ${next}</button></div>`}`;};
+R.stergere=()=>{const sid=curSes(); if(!sid) return `<h1>Ștergere simulări</h1>`;const s=sesiune(sid);
+  return `<h1>Ștergere simulări</h1><p class="lede">Șterge ireversibil deciziile și/sau rezultatele firmelor din sesiunea selectată. Firmele și piața rămân neschimbate.</p>
+  <div class="bar">${sesPicker()}</div>
+  <div class="card"><h2>${esc(s.nume)}</h2><p>${S.decizii.filter(d=>firmeSes(sid).some(f=>f.id===d.firmaId)).length} decizii · ${rezSes(sid).length} rânduri de rezultate · ultima lună simulată: ${ultimaLuna(sid)}</p>
+  <div class="row"><button data-act="del-last" ${ultimaLuna(sid)?"":"disabled"}>Anulează ultima lună simulată</button><button class="danger" data-act="del-rez">Șterge toate rezultatele</button><button class="danger" data-act="del-all">Șterge deciziile și rezultatele</button></div></div>`;};
+/* --- Rapoarte --- */
+R["raport-rezultate"]=()=>{const sid=curSes(); if(!sid) return "";const ul=ultimaLuna(sid),p=piata(sesiune(sid).piataId);
+  const m=ui.rapLuna&&ui.rapLuna<=ul?ui.rapLuna:ul; const rows=rezSes(sid).filter(r=>r.luna===m).sort((a,b)=>a.poz-b.poz);
+  const W=520,rowH=26,max=Math.max(1,...rows.map(r=>Math.abs(r.profit))),mid=W/2+40;
+  return `<h1>Raport rezultate</h1><p class="lede">Rezultatele unei sesiuni pentru luna selectată, ordonate după poziția în clasament.</p>
+  <div class="bar">${sesPicker()}<label class="f">Luna<select id="rap_luna" data-act="rap-luna">${Array.from({length:ul},(_,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>Luna ${i+1}</option>`).join("")}</select></label>${rows.length?`<button data-act="copy-tsv" data-what="rez">Copiază tabelul (pentru Excel)</button>`:""}</div>
+  ${rows.length?`<div class="card"><h2>${esc(sesiune(sid).nume)} · luna ${m} · piața ${esc(p.nume)}</h2>${tabelRez(rows,p)}</div>
+  <div class="card"><h2>Profit pe firme · luna ${m}</h2><svg viewBox="0 0 ${W} ${rows.length*rowH+10}" width="100%" role="img" aria-label="Profit pe firme">
+   <line x1="${mid}" x2="${mid}" y1="0" y2="${rows.length*rowH+4}" stroke="var(--muted)"/>
+   ${rows.map((r,i)=>{const w=Math.abs(r.profit)/max*(W-mid-70);const x=r.profit<0?mid-Math.min(w,mid-110):mid;const ww=r.profit<0?Math.min(w,mid-110):w;
+    return `<text x="4" y="${i*rowH+18}">${esc(firma(r.firmaId).nume)}</text><rect x="${x}" y="${i*rowH+6}" width="${Math.max(1,ww)}" height="16" rx="2" fill="${r.profit<0?"var(--bad)":"var(--good)"}"/><text x="${r.profit<0?x-4:x+ww+4}" y="${i*rowH+18}" text-anchor="${r.profit<0?"end":"start"}">${fmt(r.profit)}</text>`;}).join("")}
+  </svg></div>`:`<div class="msg info">Nu există rezultate pentru sesiunea selectată.</div>`}`;};
+R["raport-firme"]=()=>{const sid=curSes(); if(!sid) return "";const fs=firmeSes(sid);
+  return `<h1>Raport firme</h1><p class="lede">Firmele definite în sesiunea selectată, cu caracteristicile inițiale.</p><div class="bar">${sesPicker()}<button data-act="copy-tsv" data-what="firme">Copiază tabelul (pentru Excel)</button></div>
+  <div class="tw"><table><thead><tr><th>Firma</th><th class="n">Capital social</th><th class="n">Costuri fixe</th><th class="n">Costuri variabile</th><th class="n">Capacitate producție inițială</th><th class="n">Lichiditate inițială</th><th class="n">K calitate</th></tr></thead><tbody>
+  ${fs.map(f=>`<tr><td>${esc(f.nume)}</td><td class="n">${fmt(f.cs)}</td><td class="n">${fmt(f.cf)}</td><td class="n">${fmt(f.cv)}</td><td class="n">${fmt(f.cap)}</td><td class="n">${fmt(f.lich)}</td><td class="n">${fmt(f.k,2)}</td></tr>`).join("")}</tbody></table></div>`;};
+R["raport-piata"]=()=>{const sid=curSes(); if(!sid) return "";const p=piata(sesiune(sid).piataId);const mx=Math.max(...p.cerere,1);
+  return `<h1>Raport piață</h1><p class="lede">Caracteristicile generale ale pieței pe care se desfășoară sesiunea selectată.</p><div class="bar">${sesPicker()}</div>
+  <div class="grid2"><div class="card"><h2>Piața ${esc(p.nume)}</h2><div class="tw"><table><tbody>${PF.slice(1).map(([k,l])=>`<tr><td>${l}</td><td class="n">${typeof p[k]==="number"?fmt(p[k],Number.isInteger(p[k])?0:2):esc(p[k])}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="card"><h2>Cererea reală lunară (${esc(p.um)})</h2><svg viewBox="0 0 520 230" width="100%" role="img" aria-label="Cererea reală pe luni">
+   ${[0,.5,1].map(t=>`<line x1="54" x2="516" y1="${10+(1-t)*190}" y2="${10+(1-t)*190}" stroke="var(--line)"/><text x="48" y="${14+(1-t)*190}" text-anchor="end">${fmt(mx*t)}</text>`).join("")}
+   ${p.cerere.map((c,i)=>`<rect x="${60+i*38}" y="${10+(1-c/mx)*190}" width="28" height="${c/mx*190}" rx="2" fill="var(--accent)"><title>Luna ${i+1}: ${fmt(c)}</title></rect><text x="${74+i*38}" y="222" text-anchor="middle">${i+1}</text>`).join("")}
+  </svg></div></div>`;};
+R["studiu-mk"]=()=>{const sid=curSes(); if(!sid) return "";const p=piata(sesiune(sid).piataId),fs=firmeSes(sid);
+  if(!fs.some(f=>f.id===ui.mkFirma)) ui.mkFirma="__prof";
+  const f=firma(ui.mkFirma), inv=f?decFirma(f.id).find(d=>d.mk):null, show=ui.mkFirma==="__prof"||inv;
+  return `<h1>Studii de marketing</h1><p class="lede">Formula cererii generate este dezvăluită firmelor care au investit în cercetare de marketing. Profesorul o poate vedea oricând.</p>
+  <div class="bar">${sesPicker()}<label class="f">Raport pentru<select id="mk_firma" data-act="mk-firma"><option value="__prof" ${ui.mkFirma==="__prof"?"selected":""}>Profesor (toate datele)</option>${fs.map(x=>`<option value="${x.id}" ${x.id===ui.mkFirma?"selected":""}>${esc(x.nume)}${decFirma(x.id).some(d=>d.mk)?" · a investit":""}</option>`).join("")}</select></label></div>
+  ${show?`<div class="card"><h2>Formula cererii generate · piața ${esc(p.nume)}</h2>
+   <div class="formula">CG<sub>i</sub> = ${fmt(p.nrProd)} · P<sup>${p.eP}</sup> · Pub<sup>${p.ePub}</sup> · Prom<sup>${p.eProm}</sup> · FV<sup>${p.eFV}</sup> · K<sub>i</sub><br>
+   CRF<sub>i</sub> = Cerere reală<sub>lună</sub> · CG<sub>i</sub> / Σ CG</div>
+   <p class="small muted" style="margin-top:12px">P = prețul de vânzare; Pub, Prom, FV = bugetele de publicitate, promovare și forță de vânzare; K = coeficientul de calitate al firmei (crește cu ${p.cresK} după modernizare); CRF = partea firmei din cererea reală a lunii.${f?` Cercetarea a fost efectuată în luna ${inv.luna}. K actual pentru ${esc(f.nume)}: <b>${fmt(kEfectiv(f,12),2)}</b>.`:""}</p></div>`
+  :`<div class="msg info">${esc(f.nume)} nu a investit în cercetare de marketing, așa că formula nu este disponibilă.</div>`}`;};
+R.date=()=>`<h1>Export / import</h1><p class="lede">${DESKTOP?"Datele se salvează automat pe acest calculator după fiecare operație. Exportați periodic un fișier de rezervă sau pentru a muta jocul pe alt calculator.":artifactApi?"Datele se salvează automat în această pagină după fiecare operație. Exportul este o copie de siguranță sau o cale de a muta jocul în altă pagină.":"Salvarea automată pe server nu este disponibilă în această vizualizare; datele rămân doar în acest browser. Folosiți exportul ca rezervă."}</p>
+ <div class="grid2"><div class="card"><h2>Export</h2><p class="small muted">Copiază toate piețele, sesiunile, firmele, deciziile și rezultatele ca text JSON.</p><div class="row">${DESKTOP?'<button class="pri" data-act="export-file">Salvează într-un fișier</button>':""}<button class="${DESKTOP?"":"pri"}" data-act="export">Copiază datele</button></div></div>
+ <div class="card"><h2>Import</h2><p class="small muted">Înlocuiește datele curente cu cele dintr-un fișier JSON exportat anterior.</p><div class="row"><input id="imp_file" type="file" accept=".json,application/json" data-act="import-file"><button data-act="import-paste">Lipește text JSON</button></div></div>
+ <div class="card"><h2>Resetare</h2><p class="small muted">Reîncarcă datele demonstrative (piața „Bere”) sau pornește de la zero.</p><div class="row"><button class="danger" data-act="reset-demo">Date demonstrative</button><button class="danger" data-act="reset-empty">Pornește de la zero</button></div></div></div>`;
+R.despre=()=>`<h1>Despre aplicație</h1>
+ <div class="card" style="max-width:780px"><p>Aplicația simulează un joc managerial în care firmele dintr-o grupă concurează pe o piață de desfacere timp de 12 sau 24 de runde (o lună simulată pe rundă), luând decizii de achiziție, producție, marketing și finanțare.</p>
+ <p>Este reconstruirea, în 2026, a aplicației <b>„Simulare Managerială”</b> realizate de <b>Patricia Simion</b> (Informatică Economică, anul V, 2004–2005), după specificațiile cadrelor didactice titulare la disciplina <b>„Simularea Proceselor Economice”</b>, conf. dr. ec. Rozalia Nistor și asist. drd. ec. Alexandru Căpățînă, Facultatea de Științe Economice și Administrative Galați. Aplicația originală (Delphi, baze de date Paradox) rula doar pe Windows XP.</p>
+ <p>Modelul de calcul a fost extras din executabilul original și verificat pe datele rămase în baza originală. Comportamente păstrate intenționat: creditul nu intră în lichiditate (generează doar dobândă lunară pe durata termenului de rambursare și crește capacitatea de producție din luna următoare); modernizarea crește coeficientul de calitate K; cercetarea de marketing dezvăluie formula cererii; lichiditatea finală este lichiditatea anterioară plus profitul lunii.</p>
+ <h2 style="margin-top:18px">Formulele modelului</h2>
+ <div class="formula" style="font-size:13px;line-height:1.8">CG = N · P<sup>eP</sup> · Pub<sup>ePub</sup> · Prom<sup>eProm</sup> · FV<sup>eFV</sup> · K<br>CRF = Cerere reală · CG / Σ CG<br>Stoc PF = max(0, Producție + Stoc PF<sub>ant</sub> − CRF); Q = Producție + Stoc PF<sub>ant</sub> − Stoc PF<br>CA = P · Q; Stoc MP = Achiziții + Stoc MP<sub>ant</sub> − Producție · 100 / Producția la 100 kg<br>Costuri = CF + CV·Producție + Pub + Prom + FV + ChAchiz·Achiziții/100 + ChStocPF·StocPF<sub>ant</sub> + ChStocMP·StocMP<sub>ant</sub> + dobândă + modernizare + cercetare MK + cumpărare acțiuni<br>Profit = CA − Costuri + vânzare acțiuni; Rentabilitate = Profit / CA · 100<br>Lichiditate = Lichiditate<sub>ant</sub> + Profit; Cotă = CA / Σ CA · 100; Poziția = clasament după profit</div></div>`;
+
+/* ---------- dialog ---------- */
+function dialog(html,onOk,okLabel="Confirmă",danger=false){
+  const o=document.createElement("div");o.className="overlay";
+  o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}<div class="row" style="margin-top:16px;justify-content:flex-end"><button id="dlg_no">Renunță</button>${onOk?`<button id="dlg_ok" class="${danger?"danger":"pri"}">${okLabel}</button>`:""}</div></div>`;
+  document.body.appendChild(o);const close=()=>o.remove();
+  o.querySelector("#dlg_no").onclick=close;o.addEventListener("click",e=>{if(e.target===o)close();});
+  if(onOk)o.querySelector("#dlg_ok").onclick=()=>{const r=onOk(o);if(r!==false)close();};
+  const fi=o.querySelector("input,textarea,#dlg_ok");if(fi)fi.focus();
+}
+function confirmDel(text,fn){dialog(`<h2>Confirmare</h2><p>${text}</p>`,()=>{fn();},"Șterge",true);}
+
+/* ---------- acțiuni ---------- */
+document.addEventListener("change",e=>{const a=e.target.dataset.act;if(!a)return;
+  if(a==="pick-ses") setUi({ses:e.target.value,editDec:null,editFirma:null,rapLuna:null});
+  if(a==="rap-luna") setUi({rapLuna:+e.target.value});
+  if(a==="mk-firma") setUi({mkFirma:e.target.value});
+  if(a==="import-file"){const f=e.target.files[0];if(!f)return;f.text().then(importJson);}
+});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT"||b.tagName==="INPUT")return;const a=b.dataset.act,id=b.dataset.id;
+  const acts={
+   "edit-piata":()=>setUi({editPiata:id}),"cancel-piata":()=>setUi({editPiata:null}),
+   "del-piata":()=>{if(S.sesiuni.some(s=>s.piataId===id))return err("Piața are sesiuni de lucru; ștergeți întâi sesiunile.");
+     confirmDel(`Ștergeți piața „${esc(piata(id).nume)}”?`,()=>{S.piete=S.piete.filter(p=>p.id!==id);ui.editPiata=null;save(ok("Piața a fost ștearsă."));});},
+   "ren-ses":()=>{const s=sesiune(id);dialog(`<h2>Redenumire sesiune</h2><label class="f">Denumire nouă<input id="dlg_ren" value="${esc(s.nume)}"></label>`,o=>{const v=o.querySelector("#dlg_ren").value.trim();
+     if(!v||S.sesiuni.some(x=>x.id!==id&&x.nume.toLowerCase()===v.toLowerCase())){o.querySelector("#dlg_ren").style.borderColor="var(--bad)";return false;}s.nume=v;save(ok("Sesiunea a fost redenumită."));},"Salvează");},
+   "del-ses":()=>confirmDel(`Ștergeți sesiunea „${esc(sesiune(id).nume)}” împreună cu firmele, deciziile și rezultatele ei?`,()=>{const fids=firmeSes(id).map(f=>f.id);
+     S.decizii=S.decizii.filter(d=>!fids.includes(d.firmaId));S.rezultate=S.rezultate.filter(r=>r.sesiuneId!==id);S.firme=S.firme.filter(f=>f.sesiuneId!==id);S.sesiuni=S.sesiuni.filter(s=>s.id!==id);save(ok("Sesiunea a fost ștearsă."));}),
+   "edit-firma":()=>setUi({editFirma:id}),"cancel-firma":()=>setUi({editFirma:null}),
+   "del-firma":()=>{if(S.rezultate.some(r=>r.firmaId===id))return err("Firma are rezultate generate; ștergeți întâi simulările sesiunii.");
+     confirmDel(`Ștergeți firma „${esc(firma(id).nume)}” și deciziile ei?`,()=>{S.decizii=S.decizii.filter(d=>d.firmaId!==id&&d.cumparatorId!==id);S.firme=S.firme.filter(f=>f.id!==id);ui.editFirma=null;save(ok("Firma a fost ștearsă."));});},
+   "dec-firma":()=>setUi({decFirma:id,editDec:null}),"edit-dec":()=>setUi({editDec:id}),"cancel-dec":()=>setUi({editDec:null}),
+   "del-dec":()=>confirmDel("Ștergeți decizia selectată?",()=>{S.decizii=S.decizii.filter(d=>d.id!==id);ui.editDec=null;save(ok("Decizia a fost ștearsă."));}),
+   "onl-start":async()=>{const sid=curSes(),s=sesiune(sid);ensureNumbers(sid);const o={code:rndStr(10),secret:rndStr(28)};
+     try{const okc=await rpc("sm_claim",{p_code:o.code,p_secret:o.secret});if(!okc)throw new Error("cod respins");}catch(e){return err("Nu am putut porni colectarea ("+e.message+"). Verificați internetul.");}
+     s.online=o;await publishAll(sid);save(ok("Colectarea a pornit. Afișați codurile QR pentru echipe."));pollDecizii(true);},
+   "onl-refresh":async()=>{await publishAll(curSes());await pollDecizii(true);render();},
+   "onl-qr":()=>qrOverlay(curSes()),
+   "onl-termen":()=>{const sid=curSes(),s=sesiune(sid),L=lunaDeschisa(sid),v=document.getElementById("onl_termen").value;s.termene=s.termene||{};
+     if(v)s.termene[L]=new Date(v).toISOString();else delete s.termene[L];publishAll(sid).then(()=>render());save(ok(v?`Termenul rundei ${L} a fost salvat și trimis pe telefoane.`:"Termenul a fost șters."));},
+   "add-ind":()=>{const ind=INDUSTRII.find(i=>i.id===document.getElementById("ind_sel").value);const pz=piataDinIndustrie(ind);
+     let nm=pz.nume,k=2;while(S.piete.some(x=>x.nume.toLowerCase()===nm.toLowerCase()))nm=pz.nume+" "+(k++);pz.nume=nm;S.piete.push(pz);ui.editPiata=pz.id;save(ok(`Piața „${nm}” a fost creată. Verificați parametrii, apoi creați o sesiune pe această piață.`));},"onl-qr1":()=>qrOverlay(curSes(),id),
+   "onl-preia":()=>{const sid=curSes(),f=firma(id);if(preia(sid,f,lunaDeschisa(sid)))save(ok(`Decizia firmei ${f.nume} a fost preluată.`));},
+   "onl-preia-tot":()=>{const sid=curSes(),L=lunaDeschisa(sid);let n=0;firmeSes(sid).forEach(f=>{if(preia(sid,f,L))n++;});save(ok(`Au fost preluate ${n} decizii.`));},
+   "onl-stop":()=>confirmDel("Opriți colectarea pe telefoane pentru această sesiune? Codurile QR nu vor mai funcționa; deciziile deja preluate rămân în aplicație.",async()=>{const s=sesiune(curSes());
+     try{await rpc("sm_sterge",{p_code:s.online.code,p_secret:s.online.secret});}catch(e){}delete s.online;ONL.rows=[];save(ok("Colectarea a fost oprită."));}),
+   "simuleaza":()=>{const sid=curSes(),r=simulate(S,sid);if(r.err)return err(r.err);S.rezultate=r.rows;location.hash="rezultate";publishAll(sid);
+     save(ok(`Generarea rezultatelor pentru luna a ${r.luna}-a s-a încheiat cu succes.${r.lipsa.length?" Firme fără decizii: "+r.lipsa.join(", ")+".":""}`));},
+   "del-last":()=>{const sid=curSes(),ul=ultimaLuna(sid);confirmDel(`Anulați rezultatele lunii ${ul} pentru ${esc(sesiune(sid).nume)}? Deciziile rămân și pot fi modificate.`,()=>{S.rezultate=S.rezultate.filter(r=>!(r.sesiuneId===sid&&r.luna===ul));publishAll(sid);save(ok(`Rezultatele lunii ${ul} au fost șterse.`));});},
+   "del-rez":()=>{const sid=curSes();confirmDel(`Ștergeți toate rezultatele sesiunii ${esc(sesiune(sid).nume)}? Operația este ireversibilă.`,()=>{S.rezultate=S.rezultate.filter(r=>r.sesiuneId!==sid);publishAll(sid);save(ok("Rezultatele au fost șterse."));});},
+   "del-all":()=>{const sid=curSes();confirmDel(`Ștergeți toate deciziile și rezultatele sesiunii ${esc(sesiune(sid).nume)}? Operația este ireversibilă.`,()=>{const fids=firmeSes(sid).map(f=>f.id);S.decizii=S.decizii.filter(d=>!fids.includes(d.firmaId));S.rezultate=S.rezultate.filter(r=>r.sesiuneId!==sid);publishAll(sid);save(ok("Deciziile și rezultatele au fost șterse."));});},
+   "copy-tsv":()=>copyTsv(b.dataset.what),
+   "export":()=>{const t=JSON.stringify(S,null,1);navigator.clipboard.writeText(t).then(()=>{flash=ok("Datele au fost copiate. Lipiți-le într-un fișier .json pentru păstrare.");render();},
+     ()=>dialog(`<h2>Export</h2><p class="small">Selectați și copiați textul de mai jos.</p><textarea readonly>${esc(t)}</textarea>`));},
+   "export-file":()=>{const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+     a.download="simulare-manageriala-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();},
+   "import-paste":()=>dialog(`<h2>Import din text</h2><textarea id="dlg_json" placeholder="Lipiți aici JSON-ul exportat"></textarea>`,o=>{importJson(o.querySelector("#dlg_json").value);},"Importă"),
+   "reset-demo":()=>confirmDel("Înlocuiți toate datele cu datele demonstrative?",()=>{S=seed();save(ok("Au fost încărcate datele demonstrative."));}),
+   "reset-empty":()=>confirmDel("Ștergeți toate datele și porniți de la zero?",()=>{S={version:1,savedAt:0,piete:[],sesiuni:[],firme:[],decizii:[],rezultate:[]};location.hash="piete";save(ok("Datele au fost șterse."));})
+  };
+  if(acts[a]){e.preventDefault();acts[a]();}
+});
+function importJson(t){try{const o=JSON.parse(t);if(!o||!Array.isArray(o.piete)||!Array.isArray(o.firme)||!Array.isArray(o.decizii))throw 0;S=o;ui.ses=null;save(ok("Datele au fost importate."));}
+  catch(e){err("Textul nu este un export valid al aplicației.");}}
+function copyTsv(what){const sid=curSes();let rows;
+  if(what==="rez"){const ul=ultimaLuna(sid),m=ui.rapLuna&&ui.rapLuna<=ul?ui.rapLuna:ul;
+    rows=[["Pozitia","Firma","Cerere generata","Cerere reala firma","Q vanduta","CA","Stoc PF","Stoc MP","Profit","Rentabilitate %","Lichiditate","Cota %"]].concat(rezSes(sid).filter(r=>r.luna===m).sort((a,b)=>a.poz-b.poz).map(r=>[r.poz,firma(r.firmaId).nume,r.cg,r.crf,r.q,r.ca,r.stocPF,r.stocMP,r.profit,r.r,r.lich,r.cota]));}
+  else rows=[["Firma","Capital social","Costuri fixe","Costuri variabile","Capacitate","Lichiditate","K"]].concat(firmeSes(sid).map(f=>[f.nume,f.cs,f.cf,f.cv,f.cap,f.lich,f.k]));
+  const t=rows.map(r=>r.join("\t")).join("\n");
+  navigator.clipboard.writeText(t).then(()=>{flash=ok("Tabelul a fost copiat; lipiți-l în Excel.");render();},()=>dialog(`<h2>Copiere</h2><textarea readonly>${esc(t)}</textarea>`));}
+
+function valideaza(sid,fi,d,eid){const p=piata(sesiune(sid).piataId),ul=ultimaLuna(sid);
+    const others=decFirma(fi.id).filter(x=>x.id!==eid);
+    const N=nrRunde(sid);if(!Number.isInteger(d.luna)||d.luna<1||d.luna>N)return (`Runda trebuie să fie între 1 și ${N}.`);
+    if(d.luna<=ul)return (`Luna ${d.luna} a fost deja simulată pentru această sesiune.`);
+    if(others.some(x=>x.luna===d.luna))return (`${fi.nume} are deja o decizie pentru luna ${d.luna}.`);
+    if([d.achiz,d.prod,d.pub,d.prom,d.fv,d.vanzAct].some(v=>!(v>=0)))return ("Toate câmpurile, cu excepția firmei cumpărătoare, trebuie să aibă valori nenegative.");
+    const cap=capEfectiv(fi,d.luna);if(d.prod>cap)return (`Capacitate de producție depășită, capacitate maximă = ${fmt(cap)}.`);
+    const pr=prevRez(sid,fi.id,d.luna),stMP=pr?pr.stocMP:0,maxProd=Math.floor((d.achiz+stMP)*p.prod100kg/100);
+    if(d.prod>maxProd)return (`Materie primă insuficientă! Cu ${fmt(d.achiz+stMP)} kg MP se pot produce cel mult ${fmt(maxProd)} ${p.um}.`);
+    if(d.pret<p.pretMin||d.pret>p.pretMax)return (`Prețul trebuie să se încadreze în intervalul [ ${p.pretMin} , ${p.pretMax} ].`);
+    if(d.credit){if(others.some(x=>x.credit))return ("Nu mai puteți lua credit! Creditul se obține o singură dată.");
+      if(d.luna>N-p.ramb)return (`Nu puteți lua credit deoarece acesta poate fi contractat până în runda a ${N-p.ramb}-a.`);}
+    if(d.mod&&others.some(x=>x.mod))return ("Nu mai puteți investi în modernizare! Investiția se poate face o singură dată.");
+    if(d.mk&&others.some(x=>x.mk))return ("Nu mai puteți investi în cercetare de marketing! Investiția se poate face o singură dată.");
+    if(d.vanzAct>0){if(!d.cumparatorId)return ("Selectați firma cumpărătoare pentru acțiunile vândute.");
+      const cs=csEfectiv(fi,d.luna-1);if(d.vanzAct>=cs)return (`Nu puteți vinde o valoare mai mare sau egală cu valoarea capitalului social pe care îl dețineți (${fmt(cs)}).`);}
+    else d.cumparatorId="";
+    return null;
+}
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,fd=new FormData(f),g=k=>fd.get(k),n=k=>Number(fd.get(k));
+  if(f.id==="fpiata"){const o={};for(const [k,,t] of PF)o[k]=t==="n"?n(k):String(g(k)).trim();o.cerere=Array.from({length:12},(_,i)=>n("c"+i));
+    if(!o.nume)return err("Toate câmpurile pieței trebuie să aibă valori.");
+    if(S.piete.some(p=>p.id!==f.dataset.id&&p.nume.toLowerCase()===o.nume.toLowerCase()))return err("Există deja o piață cu această denumire.");
+    if(o.pretMin<=0||o.pretMax<o.pretMin)return err("Prețul minim trebuie să fie pozitiv și cel mult egal cu prețul maxim.");
+    if(o.prod100kg<=0)return err("Producția la 100 kg MP trebuie să fie pozitivă.");
+    if(o.cerere.some(c=>!(c>0)))return err("Cererea reală trebuie definită (valoare pozitivă) pentru toate cele 12 luni.");
+    if(f.dataset.id)Object.assign(S.piete.find(p=>p.id===f.dataset.id),o);else S.piete.push({id:uid(),...o});
+    ui.editPiata=null;save(ok("Piața a fost salvată."));}
+  if(f.id==="fses"){const nume=String(g("nume")).trim();if(S.sesiuni.some(s=>s.nume.toLowerCase()===nume.toLowerCase()))return err("Există deja o sesiune cu această denumire.");
+    const s={id:uid(),nume,piataId:g("piataId"),runde:n("runde")===24?24:12};S.sesiuni.push(s);ui.ses=s.id;
+    const pz=piata(s.piataId),fd=pz.firmaImplicita||{cs:5000000,cf:150000,cv:14,cap:40000,lich:150000,k:.7},nf=Math.max(0,Math.min(20,n("nrf")||0));
+    for(let i=1;i<=nf;i++)S.firme.push({id:uid(),sesiuneId:s.id,nume:"Firma "+i,...fd});
+    save(ok(`Sesiunea „${nume}” (${s.runde} runde, ${nf} firme) a fost creată.`));}
+  if(f.id==="ffirma"){const sid=curSes(),o={};for(const [k,,t] of FF)o[k]=t==="n"?n(k):String(g(k)).trim();
+    if(!o.nume)return err("Toate atributele firmei trebuie să aibă valori.");
+    if(firmeSes(sid).some(x=>x.id!==f.dataset.id&&x.nume.toLowerCase()===o.nume.toLowerCase()))return err("În cadrul aceleiași sesiuni nu pot exista mai multe firme cu aceeași denumire.");
+    if(f.dataset.id)Object.assign(firma(f.dataset.id),o);else S.firme.push({id:uid(),sesiuneId:sid,...o});ui.editFirma=null;save(ok("Firma a fost salvată."));}
+  if(f.id==="fdec"){const sid=curSes(),fi=firma(ui.decFirma),p=piata(sesiune(sid).piataId),ul=ultimaLuna(sid),eid=f.dataset.id||null;
+    const d={luna:n("luna"),achiz:n("achiz"),prod:n("prod"),pret:n("pret"),pub:n("pub"),prom:n("prom"),fv:n("fv"),vanzAct:n("vanzAct")||0,cumparatorId:g("cumparatorId")||"",
+      credit:!!g("credit"),mod:!!g("mod"),mk:!!g("mk")};
+    const ve=valideaza(sid,fi,d,eid);if(ve)return err(ve);d.sursa=null;
+    if(eid)Object.assign(S.decizii.find(x=>x.id===eid),d);else S.decizii.push({id:uid(),firmaId:fi.id,...d});
+    ui.editDec=null;save(ok(`Decizia pentru ${fi.nume}, luna ${d.luna}, a fost salvată.`));}
+});
+
+/* ---------- colectare pe telefoane ---------- */
+const SB={url:"https://jvadnryimfnfqyhuqpla.supabase.co",key:"sb_publishable_nJDxyRbHvW4GiIheJNcl0g_d1w-mEEG"};
+const STUDENT_URL="https://georgebogdandragan.github.io/simulare-manageriala/s.html";
+const rndStr=(n,abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789")=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return Array.from(a,v=>abc[v%abc.length]).join("");};
+async function rpc(fn,body){const r=await fetch(SB.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error("HTTP "+r.status);const t=await r.text();return t?JSON.parse(t):null;}
+let ONL={rows:[],err:null,last:null,busy:false,qr:false};
+const lunaDeschisa=sid=>{const ul=ultimaLuna(sid);return ul<nrRunde(sid)?ul+1:null;};
+const studentURL=(s,f)=>`${STUDENT_URL}?c=${s.online.code}&t=${f.nr}&k=${f.token}`;
+function ensureNumbers(sid){const fs=firmeSes(sid);let mx=fs.reduce((m,f)=>Math.max(m,f.nr||0),0);fs.forEach(f=>{if(!f.nr)f.nr=++mx;if(!f.token)f.token=rndStr(8);});}
+function payloadFirma(sid,f){const s=sesiune(sid),p=piata(s.piataId),luna=lunaDeschisa(sid),ul=ultimaLuna(sid);
+  const pr=luna?prevRez(sid,f.id,luna):null, ds=decFirma(f.id), used=k=>(ds.find(d=>d[k]&&(!luna||d.luna<luna))||{}).luna||0;
+  const last=S.rezultate.find(r=>r.sesiuneId===sid&&r.firmaId===f.id&&r.luna===ul);
+  return {token:f.token,joc:s.nume,firma:f.nume,nr:f.nr,luna,actualizat:new Date().toISOString(),
+   piata:{nume:p.nume,um:p.um,pretMin:p.pretMin,pretMax:p.pretMax,prod100kg:p.prod100kg,chAchizMP:p.chAchizMP,valCredit:p.valCredit,rataDob:p.rataDob,ramb:p.ramb,cresCap:p.cresCap,valMod:p.valMod,cresK:p.cresK,valMK:p.valMK,cerere:luna?cerereLuna(p,luna):null},runde:nrRunde(sid),termen:(s.termene||{})[luna]||null,
+   ultima:(()=>{const x=ds.filter(d=>d.luna<(luna||99)).sort((a,b)=>a.luna-b.luna).pop();return x?{achiz:x.achiz,prod:x.prod,pret:x.pret,pub:x.pub,prom:x.prom,fv:x.fv}:null;})(),
+   cap:luna?capEfectiv(f,luna):null,stocMP:pr?pr.stocMP:0,stocPF:pr?pr.stocPF:0,cs:luna?csEfectiv(f,luna-1):null,
+   credit:used("credit"),mod:used("mod"),mk:used("mk"),
+   rez:last?{luna:last.luna,poz:last.poz,ca:last.ca,profit:last.profit,cota:last.cota,lich:last.lich,q:last.q}:null,
+   alte:firmeSes(sid).filter(x=>x.id!==f.id).map(x=>({nr:x.nr,nume:x.nume}))};}
+async function publishAll(sid){const s=sesiune(sid);if(!s||!s.online)return;ensureNumbers(sid);
+  try{for(const f of firmeSes(sid)){const ok=await rpc("sm_publish",{p_code:s.online.code,p_secret:s.online.secret,p_team:f.nr,p_payload:payloadFirma(sid,f)});if(ok===false)throw new Error("codul jocului nu a fost acceptat");}
+    s.online.publicat=Date.now();ONL.err=null;}
+  catch(e){ONL.err="Nu am putut actualiza telefoanele ("+e.message+"). Verificați internetul.";}
+  try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}}
+async function pollDecizii(force){const sid=curSes(),s=sid&&sesiune(sid);if(!s||!s.online||ONL.busy)return;if(!force&&view()!=="telefoane")return;
+  ONL.busy=true;try{ONL.rows=await rpc("sm_decizii_joc",{p_code:s.online.code,p_secret:s.online.secret})||[];ONL.err=null;ONL.last=new Date();}
+  catch(e){ONL.err="Nu pot citi deciziile acum ("+e.message+"). Verificați internetul.";}ONL.busy=false;if(view()==="telefoane"&&!document.querySelector(".overlay"))render();}
+setInterval(()=>pollDecizii(false),6000);
+function primita(sid,f,luna){const s=sesiune(sid);return ONL.rows.filter(r=>r.team===f.nr&&r.luna===luna&&r.token===f.token).pop()||null;}
+function dinTelefon(sid,f,row){const d=row.d||{},n=v=>Number(v),cump=firmeSes(sid).find(x=>x.nr===n(d.cump));
+  return {luna:row.luna,achiz:n(d.achiz),prod:n(d.prod),pret:n(d.pret),pub:n(d.pub),prom:n(d.prom),fv:n(d.fv),vanzAct:n(d.vanzAct)||0,cumparatorId:cump?cump.id:"",credit:!!d.credit,mod:!!d.mod,mk:!!d.mk,
+    sursa:{nume:row.name||"",ora:row.created_at}};}
+function evalPrimita(sid,f,luna){const row=primita(sid,f,luna);if(!row)return null;const d=dinTelefon(sid,f,row);
+  const ex=S.decizii.find(x=>x.firmaId===f.id&&x.luna===luna);const er=valideaza(sid,f,{...d},ex&&ex.id);
+  const preluata=ex&&ex.sursa&&ex.sursa.ora===row.created_at;return {row,d,ex,er,preluata};}
+function preia(sid,f,luna){const e=evalPrimita(sid,f,luna);if(!e||e.er||e.preluata)return false;
+  if(e.ex)Object.assign(e.ex,e.d);else S.decizii.push({id:uid(),firmaId:f.id,...e.d});return true;}
+function qrSVG(text){const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount();let d="";
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c},${r}h1v1h-1z`;
+  return `<svg viewBox="-2 -2 ${n+4} ${n+4}" width="100%" shape-rendering="crispEdges" role="img" aria-label="Cod QR"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;}
+const ora=t=>t?new Date(t).toLocaleTimeString("ro-RO",{hour:"2-digit",minute:"2-digit"}):"";
+const zi=t=>t?new Date(t).toLocaleString("ro-RO",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+R.telefoane=()=>{const sid=curSes(); if(!sid) return `<h1>Colectare pe telefoane</h1><p class="lede">Definiți întâi o sesiune.</p>`;
+  const s=sesiune(sid),fs=firmeSes(sid),luna=lunaDeschisa(sid),p=piata(s.piataId);
+  let h=`<h1>Colectare pe telefoane</h1><p class="lede">Fiecare echipă scanează codul QR al firmei ei și trimite decizia lunii de pe telefon. Deciziile apar aici singure; le preluați în aplicație cu aceleași validări ca la introducerea manuală. Echipele pot trimite oricând până la termenul rundei, și între ședințe. Este nevoie de internet.</p><div class="bar">${sesPicker()}</div>`;
+  if(ONL.err)h+=`<div class="msg err">${esc(ONL.err)}</div>`;
+  if(!s.online) return h+`<div class="card"><h2>${esc(s.nume)} · piața ${esc(p.nume)}</h2><p>Se generează un cod pentru sesiune și câte un cod QR pentru fiecare dintre cele ${fs.length} firme.</p><button class="pri" data-act="onl-start" ${fs.length?"":"disabled"}>Pornește colectarea pe telefoane</button></div>`;
+  if(!luna) return h+`<div class="msg info">Toate rundele au fost simulate. Puteți opri colectarea.</div><button class="danger" data-act="onl-stop">Oprește colectarea</button>`;
+  const ev=fs.map(f=>({f,e:evalPrimita(sid,f,luna),dec:S.decizii.find(x=>x.firmaId===f.id&&x.luna===luna)}));
+  const nPrim=ev.filter(x=>x.e).length,nDec=ev.filter(x=>x.dec).length,nPreia=ev.filter(x=>x.e&&!x.e.er&&!x.e.preluata).length;
+  h+=`<div class="tiles"><div class="tile"><div class="k">Runda deschisă</div><div class="v">${luna} / ${nrRunde(sid)}</div><div class="k">${lunaLbl(luna)}</div></div>
+   <div class="tile"><div class="k">Decizii primite pe telefon</div><div class="v">${nPrim} / ${fs.length}</div></div>
+   <div class="tile"><div class="k">Decizii în aplicație</div><div class="v">${nDec} / ${fs.length}</div></div>
+   <div class="tile"><div class="k">Codul sesiunii</div><div class="v" style="font-size:18px">${esc(s.online.code)}</div><div class="k">${ONL.last?"verificat la "+ora(ONL.last):"se verifică…"}</div></div></div>
+  <div class="row" style="margin-bottom:16px"><button class="pri" data-act="onl-qr">Arată codurile QR</button><button data-act="onl-refresh">Actualizează</button>
+   <button data-act="onl-preia-tot" ${nPreia?"":"disabled"}>Preia toate deciziile valide (${nPreia})</button><a href="#simulare"><button>Generează rezultatele rundei ${luna}</button></a></div>
+  <div class="card"><h2>Termenul rundei ${luna}</h2><div class="row"><label class="f">Echipele trimit decizia până la<input id="onl_termen" type="datetime-local" value="${esc(((s.termene||{})[luna]||"").slice(0,16))}"></label>
+   <button data-act="onl-termen">Salvează termenul</button>${(s.termene||{})[luna]?`<span class="pill ${new Date(s.termene[luna])<new Date()?"b":"g"}">${new Date(s.termene[luna])<new Date()?"termen expirat":"deschis"}</span>`:""}</div>
+   <p class="small muted" style="margin-bottom:0">Termenul apare pe telefoane. Deciziile trimise după termen sunt marcate, iar dumneavoastră hotărâți dacă le preluați.</p></div>
+  <div class="tw"><table><thead><tr><th>Nr.</th><th>Firma</th><th>Primită pe telefon</th><th>Verificare</th><th>În aplicație</th><th></th></tr></thead><tbody>
+  ${ev.map(({f,e,dec})=>`<tr><td class="n">${f.nr}</td><td><b>${esc(f.nume)}</b></td>
+   <td>${e?`${zi(e.row.created_at)}${e.row.name?" · "+esc(e.row.name):""}${(s.termene||{})[luna]&&new Date(e.row.created_at)>new Date(s.termene[luna])?' <span class="pill w">după termen</span>':""}`:'<span class="muted">—</span>'}</td>
+   <td>${!e?"":e.er?`<span class="pill b">invalidă</span> <span class="small">${esc(e.er)}</span>`:e.preluata?'<span class="pill g">preluată</span>':'<span class="pill">validă</span>'}</td>
+   <td>${dec?(dec.sursa?'<span class="pill g">de pe telefon</span>':'<span class="pill w">introdusă manual</span>'):'<span class="muted">lipsește</span>'}</td>
+   <td>${e&&!e.er&&!e.preluata?`<button class="sm" data-act="onl-preia" data-id="${f.id}">${dec?"Înlocuiește cu cea primită":"Preia"}</button>`:""} <button class="sm" data-act="onl-qr1" data-id="${f.id}">QR</button></td></tr>`).join("")}
+  </tbody></table></div>
+  <p class="small muted" style="margin-top:12px">Dacă o echipă retrimite, contează ultima decizie primită. O decizie invalidă nu poate fi preluată: echipa o corectează și o trimite din nou, sau o introduceți manual la Decizii. Telefoanele afișează luna deschisă și rezultatele proprii ale firmei după fiecare generare.</p>
+  <div class="row" style="margin-top:14px"><button class="danger" data-act="onl-stop">Oprește colectarea</button></div>`;
+  return h;};
+function qrOverlay(sid,only){const s=sesiune(sid),fs=firmeSes(sid).filter(f=>!only||f.id===only),luna=lunaDeschisa(sid);
+  const o=document.createElement("div");o.className="overlay";o.style.background="var(--bg)";o.style.alignItems="start";o.style.overflow="auto";
+  o.innerHTML=`<div style="width:100%;max-width:1400px;padding:8px"><div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h1>Scanați codul firmei voastre</h1><p class="lede" style="margin:0">${esc(s.nume)} · runda ${luna||"–"} · fiecare echipă scanează doar codul firmei ei; același cod e valabil tot semestrul</p></div><button class="pri" id="qr_close">Închide</button></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${only?"420px":"230px"},1fr));gap:18px">${fs.map(f=>`<div class="card" style="text-align:center;margin:0"><div style="font:700 22px var(--f-display);margin-bottom:8px">${esc(f.nume)}</div><div style="max-width:${only?"420px":"220px"};margin:0 auto">${qrSVG(studentURL(s,f))}</div><div class="small muted" style="margin-top:6px">Firma ${f.nr} · ${esc(s.online.code)}</div></div>`).join("")}</div></div>`;
+  document.body.appendChild(o);o.querySelector("#qr_close").onclick=()=>{o.remove();render();};}
+
+S=loadState();
+render();
+(async()=>{try{if(window.claude&&window.claude.use){artifactApi=await window.claude.use("artifact");}}catch(e){artifactApi=null;}artifactChecked=true;render();})();
+
+</script>
+</body>
+</html>
